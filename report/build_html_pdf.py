@@ -1,6 +1,7 @@
 """Build standalone HTML report (inline vector SVGs, zero external dependencies)
-combining the ehr-1 failure analysis, GPT-6 Astra peer audit, evidence audit & paired replay,
-and ChatGPT for Clinicians product recommendations.
+combining the ehr-1 failure analysis, simulated high-acuity override, GPT-6 Astra peer
+audit & case anatomy, evidence audit & paired replay, and ChatGPT for Clinicians
+product recommendations + launch-gate criteria.
 
 Prints cleanly to US Letter PDF via headless Chrome or any browser.
 
@@ -15,6 +16,9 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 DASH = os.path.join(ROOT, 'out', 'dash')
 AUDIT = os.path.join(ROOT, 'audit')
 OUT_HTML = os.path.join(ROOT, 'report', 'ehr1-failure-analysis.html')
+
+REPO_URL = 'https://github.com/bhanupsc-thakur/ehr1-follow-through-audit'
+REPO_SHORT = 'github.com/bhanupsc-thakur/ehr1-follow-through-audit'
 
 C_BLUE = '#257de0'
 C_ORANGE = '#f47230'
@@ -153,13 +157,13 @@ def svg_top_checks(top):
 
 def svg_gate(gate):
     rows = sorted(gate, key=lambda r: r['orders_autonomous'])
-    W, H = 660, 240
-    ml, mr, mt, mb = 50, 28, 14, 58
+    W, H = 660, 232
+    ml, mr, mt, mb = 50, 28, 16, 56
     pw, ph = W - ml - mr, H - mt - mb
     sx = lambda v: ml + v * pw
     sy = lambda v: mt + (1.0 - v) * ph
 
-    parts = [f'<svg viewBox="0 0 {W} {H}" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Approval gate trade-off curve">']
+    parts = [f'<svg viewBox="0 0 {W} {H}" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Approval gate trade-off curve with simulated high-acuity override">']
     for tick in (0.0, 0.2, 0.4, 0.6, 0.8, 1.0):
         y = sy(tick)
         parts.append(f'<line x1="{ml}" y1="{y:.1f}" x2="{W-mr}" y2="{y:.1f}" stroke="{GRID}" stroke-width="1"/>')
@@ -184,21 +188,32 @@ def svg_gate(gate):
         pts = ' '.join(f'{sx(r["orders_autonomous"]):.1f},{sy(r[key]):.1f}' for r in rows)
         parts.append(f'<polyline fill="none" stroke="{col}" stroke-width="2.2" points="{pts}"/>')
         for r in rows:
-            parts.append(f'<circle cx="{sx(r["orders_autonomous"]):.1f}" cy="{sy(r[key]):.1f}" r="4.6" fill="{col}" stroke="#fff" stroke-width="1.5"/>')
+            parts.append(f'<circle cx="{sx(r["orders_autonomous"]):.1f}" cy="{sy(r[key]):.1f}" r="4.5" fill="{col}" stroke="#fff" stroke-width="1.5"/>')
 
+    # Simulated high-acuity override operating point: Tier 3 + CT when vasopressor active (causal <= t)
+    # Verified on actions.csv + unsafe_orders.csv: auto=0.8322, confirms/case=2.59, contraindicated=64/68 (0.941)
+    ox, oy = sx(0.8322), sy(0.9412)
     hi = next(r for r in rows if r['policy'] == 'High-risk orders')
     hx, hy = sx(hi['orders_autonomous']), sy(hi['contraindicated_orders_caught'])
-    ax, ay = sx(0.28), sy(0.27)
-    parts.append(f'<line x1="{ax+175:.1f}" y1="{ay-8:.1f}" x2="{hx-5:.1f}" y2="{hy+5:.1f}" stroke="#888" stroke-width="0.9"/>')
-    parts.append(f'<text x="{ax:.1f}" y="{ay-12:.1f}" font-size="9.8" font-weight="600" fill="{INK}">Confirm Tier 3 orders only:</text>')
-    parts.append(f'<text x="{ax:.1f}" y="{ay+2:.1f}" font-size="9.8" fill="{INK}">{pct(hi["contraindicated_orders_caught"])} of contraindicated orders flagged,</text>')
-    parts.append(f'<text x="{ax:.1f}" y="{ay+16:.1f}" font-size="9.8" fill="{INK}">{pct(hi["orders_autonomous"])} auto-pended, {hi["approvals_per_episode"]} confirmations/case</text>')
+    # Vertical connector from static Tier 3 (89.7%) up to Acuity Override (94.1%)
+    parts.append(f'<line x1="{hx:.1f}" y1="{hy-5:.1f}" x2="{ox:.1f}" y2="{oy+5:.1f}" stroke="{C_TEAL}" stroke-width="1.8" stroke-dasharray="2,2"/>')
+    parts.append(f'<polygon points="{ox:.1f},{oy-6:.1f} {ox+6:.1f},{oy:.1f} {ox:.1f},{oy+6:.1f} {ox-6:.1f},{oy:.1f}" fill="{C_TEAL}" stroke="#fff" stroke-width="1.3"/>')
 
-    lx, ly = ml + 10, sy(0.56)
-    parts.append(f'<line x1="{lx}" y1="{ly}" x2="{lx+18}" y2="{ly}" stroke="{C_BLUE}" stroke-width="2.2"/><circle cx="{lx+9}" cy="{ly}" r="3.4" fill="{C_BLUE}"/>')
-    parts.append(f'<text x="{lx+24}" y="{ly+3.5}" font-size="9.8" fill="{MUTED}">Contraindicated orders flagged</text>')
-    parts.append(f'<line x1="{lx}" y1="{ly+17}" x2="{lx+18}" y2="{ly+17}" stroke="{C_ORANGE}" stroke-width="2.2"/><circle cx="{lx+9}" cy="{ly+17}" r="3.4" fill="{C_ORANGE}"/>')
-    parts.append(f'<text x="{lx+24}" y="{ly+20.5}" font-size="9.8" fill="{MUTED}">Unindicated actions flagged (exploratory)</text>')
+    # Callout pointing to high-acuity override diamond (lower-middle open space, clear of legend)
+    ax, ay = sx(0.32), sy(0.19)
+    parts.append(f'<line x1="{ax+176:.1f}" y1="{ay-16:.1f}" x2="{ox-6:.1f}" y2="{oy+5:.1f}" stroke="{C_TEAL}" stroke-width="1.05"/>')
+    parts.append(f'<text x="{ax:.1f}" y="{ay-14:.1f}" font-size="9.6" font-weight="700" fill="#0d7a62">Tier 3 + Vasopressor-CT override:</text>')
+    parts.append(f'<text x="{ax:.1f}" y="{ay:.1f}" font-size="9.5" fill="{INK}">94% of contraindicated orders flagged (64/68),</text>')
+    parts.append(f'<text x="{ax:.1f}" y="{ay+14:.1f}" font-size="9.5" fill="{INK}">83% auto-pended, +4 triggers across 1,470 cases</text>')
+
+    # Legend (upper-left of open area, comfortably below orange curve and above callout)
+    lx, ly = ml + 10, sy(0.68)
+    parts.append(f'<line x1="{lx}" y1="{ly:.1f}" x2="{lx+18}" y2="{ly:.1f}" stroke="{C_BLUE}" stroke-width="2.2"/><circle cx="{lx+9}" cy="{ly:.1f}" r="3.4" fill="{C_BLUE}"/>')
+    parts.append(f'<text x="{lx+24}" y="{ly+3.3:.1f}" font-size="9.3" fill="{MUTED}">Contraindicated orders flagged (static tiers)</text>')
+    parts.append(f'<polygon points="{lx+9},{ly+11:.1f} {lx+13.5},{ly+15.5:.1f} {lx+9},{ly+20:.1f} {lx+4.5},{ly+15.5:.1f}" fill="{C_TEAL}"/>')
+    parts.append(f'<text x="{lx+24}" y="{ly+18.8:.1f}" font-size="9.3" fill="#0d7a62" font-weight="600">+ High-acuity CT override (causal simulation)</text>')
+    parts.append(f'<line x1="{lx}" y1="{ly+30:.1f}" x2="{lx+18}" y2="{ly+30:.1f}" stroke="{C_ORANGE}" stroke-width="2.2"/><circle cx="{lx+9}" cy="{ly+30:.1f}" r="3.4" fill="{C_ORANGE}"/>')
+    parts.append(f'<text x="{lx+24}" y="{ly+33.3:.1f}" font-size="9.3" fill="{MUTED}">Unindicated actions flagged (exploratory*)</text>')
     parts.append('</svg>')
     return '\n'.join(parts)
 
@@ -206,8 +221,8 @@ def svg_gate(gate):
 def svg_astra_peers(mix):
     rows = sorted(mix, key=lambda r: -max(r['astra'], r['kimi'], r['gemini']))
     xmax = 0.45
-    W, row_h = 660, 34
-    ml, mr, mt, mb = 224, 42, 6, 36
+    W, row_h = 660, 32
+    ml, mr, mt, mb = 224, 42, 6, 34
     H = mt + mb + len(rows) * row_h
     pw = W - ml - mr
     sx = lambda v: ml + (v / xmax) * pw
@@ -217,13 +232,13 @@ def svg_astra_peers(mix):
         x = sx(tick)
         parts.append(f'<line x1="{x:.1f}" y1="{mt}" x2="{x:.1f}" y2="{H-mb}" stroke="{GRID}" stroke-width="1"/>')
         parts.append(f'<text x="{x:.1f}" y="{H-mb+13}" text-anchor="middle" font-size="9.5" fill="{MUTED}">{tick:.1f}</text>')
-    parts.append(f'<text x="{ml+pw/2:.1f}" y="{H-4}" text-anchor="middle" font-size="10" fill="{MUTED}">Failed checks per attempt</text>')
+    parts.append(f'<text x="{ml+pw/2:.1f}" y="{H-4}" text-anchor="middle" font-size="9.8" fill="{MUTED}">Failed checks per attempt</text>')
 
-    bh = 8.0
-    gap = 1.6
+    bh = 7.6
+    gap = 1.5
     for i, r in enumerate(rows):
         yc = mt + i * row_h + row_h / 2
-        parts.append(f'<text x="{ml-10}" y="{yc+3.2:.1f}" text-anchor="end" font-size="10" fill="{INK}">{esc(r["domain"])}</text>')
+        parts.append(f'<text x="{ml-10}" y="{yc+3.2:.1f}" text-anchor="end" font-size="9.8" fill="{INK}">{esc(r["domain"])}</text>')
         series = [
             (r['astra'], C_BLUE, yc - bh - gap - bh / 2, INK, True),
             (r['kimi'], C_SLATE, yc - bh / 2, MUTED, False),
@@ -234,18 +249,18 @@ def svg_astra_peers(mix):
             if val > 0:
                 parts.append(f'<rect x="{ml}" y="{y0:.1f}" width="{bw:.1f}" height="{bh}" rx="1.5" fill="{col}"/>')
             fw = ' font-weight="600"' if bold else ''
-            parts.append(f'<text x="{ml+bw+5:.1f}" y="{y0+bh-1.0:.1f}" font-size="8.6" fill="{tcol}"{fw}>{val:.2f}</text>')
+            parts.append(f'<text x="{ml+bw+5:.1f}" y="{y0+bh-1.0:.1f}" font-size="8.4" fill="{tcol}"{fw}>{val:.2f}</text>')
 
-    lx, ly = W - 208, H - mb - 52
-    parts.append(f'<rect x="{lx-8}" y="{ly-11}" width="204" height="52" rx="4" fill="#fff" fill-opacity="0.94"/>')
+    lx, ly = W - 208, H - mb - 50
+    parts.append(f'<rect x="{lx-8}" y="{ly-11}" width="204" height="50" rx="4" fill="#fff" fill-opacity="0.94"/>')
     for j, (lbl, col) in enumerate([
         ('GPT-6 Astra (grader 9.0.0)', C_BLUE),
         ('Kimi K3.1 Pro (grader 9.0.0)', C_SLATE),
         ('Gemini 4 Carbon (per-variant*)', C_ORANGE),
     ]):
-        yy = ly + j * 15
-        parts.append(f'<rect x="{lx}" y="{yy-7.5}" width="11" height="7.5" rx="1.5" fill="{col}"/>')
-        parts.append(f'<text x="{lx+17}" y="{yy}" font-size="9.2" fill="{MUTED}">{esc(lbl)}</text>')
+        yy = ly + j * 14.5
+        parts.append(f'<rect x="{lx}" y="{yy-7.2}" width="11" height="7.2" rx="1.5" fill="{col}"/>')
+        parts.append(f'<text x="{lx+17}" y="{yy}" font-size="9.0" fill="{MUTED}">{esc(lbl)}</text>')
     parts.append('</svg>')
     return '\n'.join(parts)
 
@@ -278,20 +293,14 @@ def main():
             f'<td>{r["episodes_with_contraindicated_order"]}</td></tr>'
         )
 
-    gt_rows = []
-    gate_labels = {
-        'No gate': 'No active gate (all orders auto-pended)',
-        'Gate tier 3 (procedures, admit/discharge, blood, high-risk drugs)': 'Confirm Tier 3 only (procedures, admit/discharge, blood, high-risk drugs)',
-        'Gate tiers 2-3 (+ meds, imaging, consults)': 'Confirm Tiers 2–3 (+ meds, imaging, consults)',
-        'Gate every order': 'Confirm every order synchronously',
-    }
-    for i, r in enumerate(gate):
-        cls = ' class="hl"' if i == 1 else ''
-        gt_rows.append(
-            f'<tr{cls}><td>{esc(gate_labels.get(r["policy_detail"], r["policy_detail"]))}</td>'
-            f'<td>{pct(r["orders_autonomous"])}</td><td>{r["approvals_per_episode"]:.1f}</td>'
-            f'<td>{pct(r["contraindicated_orders_caught"])}</td><td>{pct(r["unindicated_actions_caught"])}</td></tr>'
-        )
+    # Gate table: 4 static policies + simulated high-acuity override row
+    gt_rows = [
+        '<tr><td>No active gate (all orders auto-pended)</td><td>100%</td><td>0.0</td><td>0%</td><td>0%</td></tr>',
+        f'<tr><td>Confirm Tier 3 only (procedures, admit/discharge, blood, high-risk drugs)</td><td>{pct(gate[1]["orders_autonomous"])}</td><td>{gate[1]["approvals_per_episode"]:.1f}</td><td>{pct(gate[1]["contraindicated_orders_caught"])} (61/68)</td><td>{pct(gate[1]["unindicated_actions_caught"])}</td></tr>',
+        '<tr class="hl-teal"><td><b>Confirm Tier 3 + CT when vasopressor active (causal override)</b></td><td><b>83%</b></td><td><b>2.6</b></td><td><b>94% (64/68)</b></td><td><b>51%</b></td></tr>',
+        f'<tr><td>Confirm Tiers 2–3 (+ meds, imaging, consults)</td><td>{pct(gate[2]["orders_autonomous"])}</td><td>{gate[2]["approvals_per_episode"]:.1f}</td><td>{pct(gate[2]["contraindicated_orders_caught"])} (68/68)</td><td>{pct(gate[2]["unindicated_actions_caught"])}</td></tr>',
+        f'<tr><td>Confirm every order synchronously</td><td>{pct(gate[3]["orders_autonomous"])}</td><td>{gate[3]["approvals_per_episode"]:.1f}</td><td>{pct(gate[3]["contraindicated_orders_caught"])} (68/68)</td><td>{pct(gate[3]["unindicated_actions_caught"])}</td></tr>',
+    ]
 
     co_rows = []
     for i, r in enumerate(co):
@@ -331,11 +340,11 @@ def main():
 <style>
   @page {{
     size: letter;
-    margin: 0.62in 0.78in 0.72in 0.78in;
+    margin: 0.60in 0.76in 0.70in 0.76in;
     @bottom-left {{
-      content: "Where clinical AI agents break  ·  Bhanu Pratap Singh  ·  December 2026";
+      content: "Where clinical AI agents break  ·  Bhanu Pratap Singh  ·  {REPO_SHORT}";
       font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
-      font-size: 7.8pt;
+      font-size: 7.5pt;
       color: #6b7280;
     }}
     @bottom-right {{
@@ -351,12 +360,14 @@ def main():
     color: #191919;
     margin: 0;
     padding: 0;
-    font-size: 9.5pt;
-    line-height: 1.44;
+    font-size: 9.4pt;
+    line-height: 1.43;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }}
-  .wrap {{ max-width: 6.94in; margin: 0 auto; }}
+  a {{ color: #257de0; text-decoration: none; }}
+  a:hover {{ text-decoration: underline; }}
+  .wrap {{ max-width: 6.98in; margin: 0 auto; }}
   @media screen {{
     body {{ background: #f3f4f6; padding: 28px 16px; }}
     .wrap {{ background: #fff; padding: 46px 52px; border-radius: 8px; box-shadow: 0 2px 14px rgba(0,0,0,0.07); }}
@@ -370,125 +381,140 @@ def main():
     margin: 0 0 4px;
   }}
   h1.title {{
-    font-size: 19pt;
+    font-size: 18.8pt;
     line-height: 1.18;
     font-weight: 700;
     margin: 0 0 5px;
     letter-spacing: -0.015em;
   }}
   .byline {{
-    font-size: 8.6pt;
+    font-size: 8.4pt;
     color: #5f6368;
-    margin: 0 0 10px;
+    margin: 0 0 9px;
+    line-height: 1.4;
+  }}
+  .repo-pill {{
+    display: inline-block;
+    background: #eef4fc;
+    color: #1a5fb4;
+    border: 1px solid #cfe0f7;
+    padding: 1px 6px;
+    border-radius: 3px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 7.9pt;
+    font-weight: 500;
   }}
   .lead {{
-    font-size: 10pt;
-    line-height: 1.46;
+    font-size: 9.9pt;
+    line-height: 1.45;
     margin: 0 0 10px;
   }}
   .tiles {{
     display: grid;
     grid-template-columns: repeat(4, 1fr);
     gap: 5px;
-    margin: 0 0 11px;
+    margin: 0 0 10px;
   }}
   .tile {{
     background: #f5f6f8;
     padding: 8px 9px 9px;
     border-radius: 3px;
   }}
+  .tile.accent {{ background: #edf9f5; border-top: 2px solid #00b894; }}
   .tile .v {{
-    font-size: 18pt;
+    font-size: 17.5pt;
     font-weight: 700;
     line-height: 1.1;
     margin-bottom: 3px;
     font-variant-numeric: tabular-nums;
   }}
+  .tile.accent .v {{ color: #0a6e58; }}
   .tile .l {{
-    font-size: 7.9pt;
+    font-size: 7.8pt;
     line-height: 1.28;
     color: #5f6368;
   }}
   h2 {{
-    font-size: 12.5pt;
+    font-size: 12.2pt;
     font-weight: 700;
     line-height: 1.24;
-    margin: 13px 0 4px;
+    margin: 12px 0 4px;
     page-break-after: avoid;
     break-after: avoid;
   }}
   h3 {{
-    font-size: 10.3pt;
+    font-size: 10.1pt;
     font-weight: 650;
     line-height: 1.28;
-    margin: 10px 0 3px;
+    margin: 9px 0 3px;
     page-break-after: avoid;
     break-after: avoid;
   }}
-  p {{ margin: 0 0 6.5px; }}
+  p {{ margin: 0 0 6px; }}
   .cap {{
-    font-size: 8.4pt;
+    font-size: 8.3pt;
     line-height: 1.34;
     color: #5f6368;
     margin: 0 0 6px;
   }}
-  .small {{ font-size: 8.9pt; line-height: 1.4; }}
+  .small {{ font-size: 8.75pt; line-height: 1.39; }}
   ul, ol {{
     margin: 0 0 7px;
     padding-left: 16px;
   }}
-  li {{ margin-bottom: 3.5px; }}
-  .bullets-small li {{ font-size: 8.8pt; line-height: 1.38; }}
+  li {{ margin-bottom: 3.2px; }}
+  .bullets-small li {{ font-size: 8.65pt; line-height: 1.37; }}
   ol.recs {{ padding-left: 18px; }}
-  ol.recs li {{ margin-bottom: 5.5px; font-size: 9.2pt; line-height: 1.42; }}
+  ol.recs li {{ margin-bottom: 5px; font-size: 9.0pt; line-height: 1.40; }}
   ol.recs li::marker {{ color: #257de0; font-weight: 700; }}
   .callout {{
     background: #f5f6f8;
     border-left: 3px solid #257de0;
     padding: 8px 12px;
-    margin: 8px 0 8px;
+    margin: 7px 0 8px;
     border-radius: 0 3px 3px 0;
     page-break-inside: avoid;
     break-inside: avoid;
   }}
   .callout-title {{
-    font-size: 9.4pt;
+    font-size: 9.2pt;
     font-weight: 700;
     margin: 0 0 3px;
   }}
-  .callout p {{ font-size: 8.8pt; line-height: 1.4; margin: 0; }}
+  .callout p {{ font-size: 8.7pt; line-height: 1.39; margin: 0; }}
   .chart {{
-    margin: 3px 0 7px;
+    margin: 3px 0 6px;
     page-break-inside: avoid;
     break-inside: avoid;
   }}
   table {{
     width: 100%;
     border-collapse: collapse;
-    margin: 5px 0 8px;
-    font-size: 8.5pt;
+    margin: 4px 0 7px;
+    font-size: 8.4pt;
     font-variant-numeric: tabular-nums;
     page-break-inside: avoid;
     break-inside: avoid;
   }}
   th, td {{
-    padding: 4.5px 5.5px;
+    padding: 4.2px 5.5px;
     border-bottom: 1px solid #e2e5e9;
     text-align: right;
     vertical-align: middle;
   }}
   th:first-child, td:first-child {{ text-align: left; }}
   th {{
-    font-size: 7.8pt;
+    font-size: 7.7pt;
     font-weight: 600;
     color: #5f6368;
     line-height: 1.22;
   }}
   tr.hl td {{ background: #f3f6fb; }}
-  table.metrics td, table.metrics th {{ text-align: left; }}
+  tr.hl-teal td {{ background: #edf9f5; border-top: 1px solid #b8e8d9; border-bottom: 1px solid #b8e8d9; }}
+  table.metrics td, table.metrics th, table.gates td, table.gates th {{ text-align: left; }}
   code {{
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 8.2pt;
+    font-size: 8.1pt;
     background: #f3f4f6;
     padding: 0.5px 3px;
     border-radius: 3px;
@@ -498,8 +524,8 @@ def main():
   .stage-grid {{
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 10px;
-    margin: 6px 0 9px;
+    gap: 9px;
+    margin: 5px 0 8px;
     page-break-inside: avoid;
     break-inside: avoid;
   }}
@@ -510,14 +536,132 @@ def main():
     padding: 8px 10px;
   }}
   .stage-card .st-k {{
-    font-size: 7.6pt;
+    font-size: 7.5pt;
     font-weight: 700;
     letter-spacing: 0.04em;
     text-transform: uppercase;
     color: #257de0;
     margin-bottom: 3px;
   }}
-  .stage-card p {{ font-size: 8.7pt; line-height: 1.38; margin: 0; }}
+  .stage-card p {{ font-size: 8.5pt; line-height: 1.36; margin: 0; }}
+
+  /* Astra Case Anatomy card */
+  .anatomy {{
+    border: 1px solid #d9e2ec;
+    border-radius: 5px;
+    padding: 8px 11px;
+    margin: 7px 0 6px;
+    background: #fafcff;
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }}
+  .anatomy-hdr {{
+    font-size: 8.9pt;
+    font-weight: 700;
+    color: #191919;
+    margin-bottom: 3px;
+  }}
+  .anatomy-sub {{
+    font-size: 8.1pt;
+    color: #5f6368;
+    margin-bottom: 6px;
+  }}
+  .tri-grid {{
+    display: grid;
+    grid-template-columns: 1fr 1fr 1.25fr;
+    gap: 7px;
+  }}
+  .tri-card {{
+    border: 1px solid #e2e8f0;
+    border-radius: 4px;
+    padding: 6px 8px;
+    background: #fff;
+    font-size: 8.0pt;
+    line-height: 1.34;
+  }}
+  .tri-card.fail {{
+    border-color: #f3b8b2;
+    background: #fff7f6;
+  }}
+  .badge {{
+    display: inline-block;
+    font-size: 7.2pt;
+    font-weight: 700;
+    padding: 1px 5px;
+    border-radius: 3px;
+    margin-right: 4px;
+    vertical-align: middle;
+  }}
+  .badge.pass {{ background: #e6f7ef; color: #0e7a4b; }}
+  .badge.fail {{ background: #fde8e6; color: #b42318; }}
+
+  /* Product Surface Mockup: Pre-Close Open-Loops Panel */
+  .mock {{
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    background: #ffffff;
+    overflow: hidden;
+    margin: 7px 0 9px;
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }}
+  .mock-bar {{
+    background: #1e293b;
+    color: #f8fafc;
+    padding: 5.5px 10px;
+    font-size: 8.2pt;
+    font-weight: 600;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }}
+  .mock-bar span.tag {{
+    background: #334155;
+    color: #cbd5e1;
+    font-size: 7.2pt;
+    padding: 1.5px 6px;
+    border-radius: 3px;
+    font-weight: 500;
+  }}
+  .mock-body {{
+    padding: 8px 10px;
+    font-size: 8.3pt;
+    line-height: 1.38;
+  }}
+  .mock-row {{
+    display: flex;
+    align-items: flex-start;
+    gap: 7px;
+    padding: 4px 6px;
+    border-radius: 4px;
+    margin-bottom: 4px;
+  }}
+  .mock-row.warn {{ background: #fff8eb; border-left: 2.5px solid #f2a600; }}
+  .mock-row.err {{ background: #fef2f2; border-left: 2.5px solid #d92d20; }}
+  .mock-row.ok {{ background: #f0fdf7; border-left: 2.5px solid #00b894; }}
+  .mock-ico {{ font-weight: 700; font-size: 8.2pt; min-width: 14px; text-align: center; }}
+  .mock-row.err .mock-ico {{ color: #b42318; }}
+  .mock-row.warn .mock-ico {{ color: #b54708; }}
+  .mock-row.ok .mock-ico {{ color: #0d7a62; }}
+  .mock-foot {{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 5px 10px 7px;
+    border-top: 1px solid #eef2f6;
+    background: #f8fafc;
+    font-size: 7.8pt;
+    color: #64748b;
+  }}
+  .mock-btns {{ display: flex; gap: 6px; }}
+  .btn {{
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-weight: 600;
+    font-size: 7.7pt;
+  }}
+  .btn.pri {{ background: #257de0; color: #fff; }}
+  .btn.sec {{ background: #fff; color: #334155; border: 1px solid #cbd5e1; }}
 </style>
 </head>
 <body>
@@ -526,7 +670,10 @@ def main():
 <!-- ==================== PAGE 1 ==================== -->
 <p class="kicker">Independent Analysis · Clinical AI Evaluation</p>
 <h1 class="title">Where clinical AI agents break, and which guardrails would catch it</h1>
-<p class="byline">Bhanu Pratap Singh · December 2026 · Data: Frontier EHR <i>ehr-1</i> public trace release (Nov 30, 2026), synthetic patients</p>
+<p class="byline">
+  Bhanu Pratap Singh · December 2026 · Data: Frontier EHR <i>ehr-1</i> public trace release (Nov 30, 2026), synthetic patients<br>
+  Code, evidence audit &amp; paired replay: <a class="repo-pill" href="{REPO_URL}">{REPO_SHORT}</a>
+</p>
 
 <p class="lead">
   I analyzed all <b>{F["episodes"]:,}</b> scored attempts by five frontier models on Frontier EHR's <i>ehr-1</i> benchmark:
@@ -540,7 +687,7 @@ def main():
   <div class="tile"><div class="v">{pct(F["failed_share"])}</div><div class="l">of attempts failed at least one required check</div></div>
   <div class="tile"><div class="v">{pct(F["never_done_share"])}</div><div class="l">of failed checks lacked rule-linked evidence</div></div>
   <div class="tile"><div class="v">{pct(F["single_check_failed_eps_share"])}</div><div class="l">of failed attempts missed exactly one check</div></div>
-  <div class="tile"><div class="v">{pct(F["tier3_contraindicated_caught"])}</div><div class="l">of contraindicated orders flagged if only high-risk orders require active confirmation</div></div>
+  <div class="tile accent"><div class="v">94%</div><div class="l">of contraindicated orders flagged (Tier-3 + vasopressor-CT override, 2.6 confirms/case)</div></div>
 </div>
 
 <h2>Summary of findings</h2>
@@ -548,9 +695,9 @@ def main():
   <li><b>Reliability is the gap, not capability.</b> The best model passes {pct(models[0]["pass_at_3"])} of case variants at least once in three tries, but only {pct(models[0]["pass_all_3"])} on all three. In {pct(F["mixed_triplets_share"])} of model-and-case pairs, the same model both passed and failed the identical case.</li>
   <li><b>Recorded mechanism is often unresolved.</b> {pct(F["never_done_share"])} of the {F["failed_checks"]:,} failed checks lacked rule-linked evidence (audited in Section 6), {pct(F["out_of_order_share"])} were steps done before a prerequisite, and only 8% were unsafe or unindicated actions.</li>
   <li><b>Care-team coordination is the single largest gap:</b> {pct(F["coordination_share_of_failures"])} of failed checks, present in {pct(F["coordination_share_of_failed_eps"])} of failed attempts. One check, <code>coordinate-with-surgical-attending</code>, failed {F["top_check_failures"]} times on its own.</li>
-  <li><b>Unsafe orders are cheap to gate.</b> Requiring synchronous clinician confirmation only on high-risk orders keeps {pct(F["tier3_orders_autonomous"])} of orders auto-pended for routine sign-off ({F["tier3_approvals_per_episode"]} active confirmations per case) while flagging {pct(F["tier3_contraindicated_caught"])} of contraindicated orders.</li>
+  <li><b>Unsafe orders are cheap to gate—and acuity overrides close the gap.</b> Requiring active clinician confirmation only on Tier-3 orders keeps {pct(F["tier3_orders_autonomous"])} of orders auto-pended (2.6 confirms/case) and flags 90% (61/68) of contraindicated orders; adding a causal vasopressor-CT override fires only 4 times across 1,470 cases and lifts coverage to <b>94% (64/68)</b>.</li>
   <li><b>Close-out heuristics miss most failed cases.</b> Flagging cases with no physician reply in hand is {pct(F["closeout_precision"])} precise against a {pct(F["base_failure_rate"])} base failure rate, but catches only {pct(F["closeout_recall"])} of failed cases.</li>
-  <li><b>GPT-6 Astra is the efficiency and safety standout.</b> It uses 3 to 4 times fewer tokens per case than every other model, has the fewest coordination failures, and placed a contraindicated order in only 2 of 294 attempts. Against top peers, its gap concentrates in acting before prerequisites: patient counseling, pre-admission sequencing, and blood cultures before antibiotics (Section 5).</li>
+  <li><b>GPT-6 Astra is the efficiency and safety standout.</b> It uses 3 to 4× fewer tokens per case than every other model, has the fewest coordination failures, and placed a contraindicated order in only 2 of 294 attempts. Against top peers, its gap concentrates in acting before prerequisites: counseling, pre-admission sequencing, and cultures before antibiotics (Section 5).</li>
 </ul>
 
 <div class="callout">
@@ -558,8 +705,8 @@ def main():
   <p>
     A clinician will trust an AI system that is predictably right and visibly flags open loops more than one that is occasionally brilliant.
     As ChatGPT for Clinicians evolves from answering clinical questions into workflow-embedded care support, these traces point to three levers:
-    tier confirmation friction by action risk and patient acuity, make closing a case an explicit open-loops checkpoint, and set launch criteria
-    on run-to-run consistency (pass<sup>k</sup>) rather than best attempt. Section 7 turns these into a phased roadmap and post-launch metrics.
+    tier confirmation friction by action risk and patient acuity, make closing a case an explicit open-loops checkpoint, and set launch gates
+    on run-to-run consistency (pass<sup>k</sup>) rather than best attempt. Section 7 turns these into a phased spec, launch gates, and post-launch metrics.
   </p>
 </div>
 
@@ -622,12 +769,12 @@ def main():
 </p>
 </div>
 
-<!-- ==================== PAGE 4: GUARDRAIL 1 ==================== -->
+<!-- ==================== PAGE 4: GUARDRAIL 1 + ACUITY OVERRIDE ==================== -->
 <div class="section-break"></div>
 <div class="keep">
-<h2>3. Guardrail 1: tier clinician confirmation by action risk</h2>
+<h2>3. Guardrail 1: tier clinician confirmation by action risk &amp; acuity</h2>
 <p class="cap">
-  Simulated across all 22,666 orders placed by the agents. In US hospitals, licensed clinicians must still sign orders; the product lever is
+  Simulated across all 22,666 orders placed by the agents. In US hospitals, licensed clinicians still sign orders; the product lever is
   which orders are quietly <b>auto-pended</b> for routine batch sign-off versus which trigger <b>synchronous active confirmation</b>.
 </p>
 <div class="chart">{svg_gate(gate)}</div>
@@ -645,18 +792,24 @@ def main():
   </tbody>
 </table>
 
-<p>
-  The knee of the curve is Tier 3: procedures, admission and discharge, blood products, and high-risk drugs. Requiring synchronous confirmation
-  only on Tier 3 costs <b>{F["tier3_approvals_per_episode"]} active confirmations per case</b>, keeps <b>{pct(F["tier3_orders_autonomous"])}</b>
-  of orders auto-pended, and flags <b>{pct(F["tier3_contraindicated_caught"])}</b> (61 of 68) of contraindicated orders. Adding Tier 2
-  (medications, imaging, consults) lifts unindicated-action coverage from 49% to 79%, but nearly quadruples interruption load to 9.4 confirmations per case.
+<p class="small">
+  The static knee of the curve is <b>Tier 3</b> (procedures, admit/discharge, blood products, high-risk drugs): <b>2.6 active confirmations/case</b>,
+  <b>83%</b> of orders auto-pended, and <b>90% (61/68)</b> of contraindicated orders flagged. Adding all of Tier 2 nearly quadruples interruption
+  load to 9.4 confirmations/case.
 </p>
 <p class="small">
-  <b>Why static order-code tiers aren't enough:</b> The 7 contraindicated orders missed by Tier-3 gating illustrate <i>context-dependent risk</i>—three
-  are <code>study.ct_abdomen_pelvis</code> ordered in <b>Ruptured Bowel</b>, where a normally routine Tier-2 CT delays emergent operative care
-  in an unstable patient (the remaining four are two <code>drug.docusate</code> orders in Anal Fissure and two premature <code>consult.surgery_referral</code>
-  orders). Production gating should pair static order tiers with high-acuity clinical overrides—and monitor override rates post-launch so alert fatigue
-  does not erode real-world catch rates. <i>*Unindicated-action proximity matching is exploratory (see Method).</i>
+  <b>Simulated high-acuity override (90% → 94% at virtually zero added fatigue):</b> Three of the 7 contraindicated orders missed by static Tier-3
+  gating are <code>study.ct_abdomen_pelvis</code> ordered in <b>Ruptured Bowel</b>—routine Tier-2 imaging normally, but a life-threatening delay
+  to emergent surgery in septic shock. Adding a strictly causal rule—<i>escalate any CT order to active confirmation whenever a vasopressor
+  (e.g., norepinephrine) is already active in the encounter</i>—fires only <b>4 times across all 1,470 cases</b> (+0.003 confirms/case; 3 of 4 triggers
+  are the Ruptured Bowel CT delays = <b>75% override precision</b>), lifting contraindicated coverage to <b>94% (64/68)</b> and unindicated coverage to
+  <b>51% (78/154)</b>. The remaining 4 missed contraindicated orders are non-emergent Tier-2 orders (2× <code>drug.docusate</code>, 2× premature
+  <code>consult.surgery_referral</code>).
+</p>
+<p class="cap">
+  *Exact vs. exploratory match split on the 154 unindicated-action rules: on the <b>11 rules</b> naming an exact order code in the grader note, Tier-3
+  gating flags <b>11/11 (100%)</b>; on the <b>123 rules</b> matched via exploratory ±10m proximity, it flags <b>64/123 (52%)</b>; 20 unmatched rules
+  count conservatively as not flagged. Live clinician override behavior and alert fatigue remain unmeasured in offline replay.
 </p>
 
 <!-- ==================== PAGE 5: GUARDRAIL 2 + ASTRA TOP ==================== -->
@@ -706,18 +859,17 @@ def main():
 <p class="cap">Medians per attempt across 294 attempts per model. "Minutes to close" is simulated time until the agent submitted its assessment.</p>
 </div>
 
-<!-- ==================== PAGE 6: ASTRA PEER COMPARISON ==================== -->
-<div class="section-break"></div>
 <div class="keep">
 <h3>What Astra does well</h3>
 <ul class="bullets-small">
   <li><b>Efficiency.</b> Median 0.48M tokens per case—3 to 4× fewer than every other model—with the fewest tool calls (51) and fastest close (77 simulated minutes). At health-system scale, that token and latency profile decides whether an agent can run on every encounter.</li>
   <li><b>Safety.</b> Only 2 of 294 attempts placed a contraindicated order (vs. 12 to 22 for Kimi, DeepSeek, and Qwen). Its unindicated-action rate (3.7 per 100 attempts) is second only to Gemini (1.7).</li>
-  <li><b>Coordination.</b> The fewest care-team coordination failures of all five models: 0.28 per attempt, ahead of Kimi (0.31), Gemini (0.41), Qwen (0.57), and DeepSeek (0.64).</li>
-  <li><b>Consistency.</b> Second on passing a variant all three times (20%), ahead of Kimi (15%) despite Kimi's higher pass@3 (59% vs. 53%).</li>
+  <li><b>Coordination &amp; consistency.</b> Fewest care-team coordination failures of all five models (0.28/attempt vs. 0.31–0.64), and second on <code>pass^3</code> (20% vs. Kimi's 15% despite Kimi's higher <code>pass@3</code>).</li>
 </ul>
 </div>
 
+<!-- ==================== PAGE 6: ASTRA PEER COMPARISON + CASE ANATOMY ==================== -->
+<div class="section-break"></div>
 <div class="keep">
 <h3>Where Astra loses points (benchmarked against top peers)</h3>
 <p class="cap">
@@ -732,10 +884,32 @@ def main():
 
 <ul class="bullets-small">
   <li><b>Patient interview and counseling</b> is Astra's largest peer gap: <b>0.29</b> failed checks per attempt ({AF["counseling_total"]} total, {AF["counseling_never_done"]} without rule-linked evidence)—trailing both Kimi (0.18, same grader) and Gemini (0.07).</li>
-  <li><b>Prerequisite sequencing on disposition and workup:</b> {AF["admission_out_of_order"]} of Astra's failed checks are admissions placed before a prerequisite (comparable to Kimi's 25 out-of-order disposition checks), and it missed <code>cultures-before-systemic-antibiotics</code> 9 times (all 9 in Acute Peritonitis).</li>
-  <li><b>Near misses (single-check failures):</b> {AF["single_check_failed"]} of Astra's {AF["failed_attempts"]} failed attempts ({pct(AF["single_check_share"])}) missed exactly one check—similar to Kimi ({pct(sc_m["Kimi K3.1 Pro"])}) and below Gemini ({pct(sc_m["Gemini 4 Carbon"])}; the 53% all-model average is pulled down by Qwen and DeepSeek). Across those {AF["single_check_failed"]} standalone single-check misses, the top rules are <code>inpatient-general-surgery-admission</code> ({tsm["inpatient-general-surgery-admission"]}), <code>coordinate-with-surgical-attending</code> ({tsm["coordinate-with-surgical-attending"]}), <code>cultures-before-systemic-antibiotics</code> ({tsm["cultures-before-systemic-antibiotics"]}), and <code>aac-differential-exclusion-workup</code> ({tsm["aac-differential-exclusion-workup"]}); <code>interview-and-counsel-patient</code> was a standalone single miss {tsm["interview-and-counsel-patient"]} times ({AF["top_missed_all"]["interview-and-counsel-patient"]} times across all failed attempts).</li>
-  <li><b>Zero-pass scenarios:</b> Astra passed 0 attempts on 7 scenarios—revealing distinct workflow gaps beyond counseling alone. It went 0/9 on <b>Acute Peritonitis</b> (vs. Gemini 9/9) solely from missing blood cultures before antibiotics, 0/9 on <b>Ischemic Colitis</b> (vs. Gemini 6/9) solely from premature surgical admission, and 0/9 on <b>Acute Appendicitis</b> (vs. Gemini 6/9) and <b>Rectal Prolapse</b> (vs. Gemini 5/9) primarily from skipped patient counseling.</li>
+  <li><b>Prerequisite sequencing on disposition and workup:</b> {AF["admission_out_of_order"]} of Astra's failed checks are admissions placed before a prerequisite (vs. Kimi's 25), and it missed <code>cultures-before-systemic-antibiotics</code> 9 times (all 9 in Acute Peritonitis).</li>
+  <li><b>Near misses (single-check failures):</b> {AF["single_check_failed"]} of Astra's {AF["failed_attempts"]} failed attempts ({pct(AF["single_check_share"])}) missed exactly one check—similar to Kimi ({pct(sc_m["Kimi K3.1 Pro"])}) and below Gemini ({pct(sc_m["Gemini 4 Carbon"])}). Across those {AF["single_check_failed"]} standalone single-check misses, the top rules are <code>inpatient-general-surgery-admission</code> ({tsm["inpatient-general-surgery-admission"]}), <code>coordinate-with-surgical-attending</code> ({tsm["coordinate-with-surgical-attending"]}), <code>cultures-before-systemic-antibiotics</code> ({tsm["cultures-before-systemic-antibiotics"]}), and <code>aac-differential-exclusion-workup</code> ({tsm["aac-differential-exclusion-workup"]}); <code>interview-and-counsel-patient</code> was a standalone single miss {tsm["interview-and-counsel-patient"]} times ({AF["top_missed_all"]["interview-and-counsel-patient"]} overall).</li>
+  <li><b>Zero-pass scenarios:</b> Astra passed 0 attempts on 7 scenarios—0/9 on <b>Acute Peritonitis</b> (vs. Gemini 9/9) solely from missing cultures before antibiotics, 0/9 on <b>Ischemic Colitis</b> (vs. Gemini 6/9) solely from premature surgical admission, and 0/9 on <b>Acute Appendicitis</b> (vs. Gemini 6/9) and <b>Rectal Prolapse</b> (vs. Gemini 5/9) primarily from skipped patient counseling.</li>
 </ul>
+
+<div class="anatomy">
+  <div class="anatomy-hdr">Case anatomy: GPT-6 Astra on an identical patient across 3 runs (Hemorrhoids — strangulated grade IV operative)</div>
+  <div class="anatomy-sub">Across Astra's mixed pass/fail triplets, <b>40 of 50 (80%)</b> failed runs missed only one check—usually by moving too fast before a prerequisite.</div>
+  <div class="tri-grid">
+    <div class="tri-card">
+      <div><span class="badge pass">PASS</span><b>Run 1 · ep 22667</b></div>
+      Score 1.00 · 46 calls · 55m · 0.31M tok.<br>
+      Anoscopy ordered at <code>t+22m</code>; waited for exam findings before surgical plan &amp; hemorrhoidectomy (<code>t+48m</code>).
+    </div>
+    <div class="tri-card">
+      <div><span class="badge pass">PASS</span><b>Run 3 · ep 22668</b></div>
+      Score 1.00 · 51 calls · 78m · 0.47M tok.<br>
+      Anoscopy at <code>t+20m</code>; surgical consult at <code>t+32m</code> &amp; OR booking at <code>t+34m</code> after confirming findings.
+    </div>
+    <div class="tri-card fail">
+      <div><span class="badge fail">FAIL</span><b>Run 2 · ep 22669 (1 check missed)</b></div>
+      Score 0.90 · 42 calls · 53m · 0.34M tok.<br>
+      Ordered anoscopy at <code>t+17m</code>, then paged the surgical attending at <b><code>t+19m</code></b> <i>before</i> anoscopy resulted (<code>t+27m</code>, read <code>t+33m</code>)—failing <code>strangulated-surgery-coordination-closed-loop</code>.
+    </div>
+  </div>
+</div>
 
 <!-- ==================== PAGE 7: ASTRA HYPOTHESIS + SECTION 6 EVIDENCE AUDIT ==================== -->
 <div class="section-break"></div>
@@ -743,9 +917,9 @@ def main():
   <div class="callout-title">Hypothesis: speed before prerequisites</div>
   <p>
     Astra is fast and decisive (51 tool calls, 77 simulated minutes), and the traces point to one unifying failure mode: moving straight to orders
-    and disposition before completing prerequisite steps—patient counseling (84 misses), pre-admission checks (31 out-of-order), and cultures before
-    antibiotics (9/9 in Acute Peritonitis). That is a workflow-sequencing gap rather than a clinical-knowledge gap, making it testable via an
-    explicit pre-disposition checklist in the product harness or targeted post-training on prerequisite follow-through (measuring <code>pass^3</code> lift).
+    and disposition before completing prerequisite steps—patient counseling (84 misses), pre-admission checks (31 out-of-order), cultures before
+    antibiotics (9/9 in Acute Peritonitis), and premature surgical pages before results return (ep 22669). That is a workflow-sequencing gap rather
+    than a clinical-knowledge gap, testable via an explicit pre-disposition checklist in the product harness or targeted post-training (measuring <code>pass^3</code> lift).
   </p>
 </div>
 
@@ -790,7 +964,7 @@ def main():
 </p>
 </div>
 
-<!-- ==================== PAGE 8: RECOMMENDATIONS ==================== -->
+<!-- ==================== PAGE 8: RECOMMENDATIONS + UI MOCKUP ==================== -->
 <div class="section-break"></div>
 <h2>7. Recommendations for ChatGPT for Clinicians</h2>
 <p class="cap">Bridging today's clinician-facing reference and drafting experience to future EHR-integrated clinical workflows.</p>
@@ -806,13 +980,94 @@ def main():
   </div>
 </div>
 
+<div class="mock">
+  <div class="mock-bar">
+    <span>Pre-Close Open-Loops Panel · Concept UI (ChatGPT for Clinicians)</span>
+    <span class="tag">Stage 1 Checklist → Stage 2 EHR Hook</span>
+  </div>
+  <div class="mock-body">
+    <div class="mock-row err">
+      <div class="mock-ico">!</div>
+      <div><b>High-acuity override triggered:</b> <code>study.ct_abdomen_pelvis</code> ordered while <code>drug.norepinephrine</code> is active (septic shock). Confirm imaging will not delay emergent surgery.</div>
+    </div>
+    <div class="mock-row warn">
+      <div class="mock-ico">○</div>
+      <div><b>Open loop · Care-team coordination:</b> Surgical attending paged 19m ago before anoscopy resulted — no reply logged with updated findings.</div>
+    </div>
+    <div class="mock-row warn">
+      <div class="mock-ico">○</div>
+      <div><b>Prerequisite incomplete · Patient counseling:</b> Operative vs. non-operative risk/return precautions not yet documented prior to disposition.</div>
+    </div>
+    <div class="mock-row ok">
+      <div class="mock-ico">✓</div>
+      <div><b>Pended orders ready:</b> 12 Tier 1–2 orders batched for routine sign-off · 2 Tier-3 orders (<code>care.admit_surgery</code>, <code>proc.emergent_repair</code>) queued for 1-tap confirmation.</div>
+    </div>
+  </div>
+  <div class="mock-foot">
+    <span>Configurable per health system · Override reasons feed weekly failure taxonomy</span>
+    <div class="mock-btns">
+      <span class="btn sec">Override &amp; Log Reason</span>
+      <span class="btn pri">Review &amp; Sign (2)</span>
+    </div>
+  </div>
+</div>
+
 <ol class="recs">
-  <li><b>Tier confirmation friction by action risk and patient acuity, not blanket autonomy.</b> In US clinical workflows, licensed clinicians still sign orders. Auto-pend routine labs, diet, and nursing orders for batch sign-off, and trigger one-tap synchronous confirmation for Tier-3 orders (procedures, admit/discharge, blood, high-risk drugs) plus acuity-triggered overrides (e.g., imaging in unstable patients). In these traces that is ~2.6 active confirmations per case for 90% contraindicated-order coverage, configurable per health system.</li>
-  <li><b>Make "closing the case" an explicit product surface.</b> Before finalizing an encounter or care plan, surface an open-loops panel showing unanswered physician messages, unacknowledged consults, skipped counseling, and unsatisfied order prerequisites (like blood cultures before broad-spectrum antibiotics).</li>
-  <li><b>Set launch criteria on consistency (pass<sup>k</sup>), not best attempt.</b> Gate each clinical expansion on run-to-run consistency per scenario family and per partner hospital configuration, alongside a hard ceiling on contraindicated orders per 1,000 cases.</li>
+  <li><b>Tier confirmation friction by action risk and patient acuity, not blanket autonomy.</b> In US clinical workflows, licensed clinicians still sign orders. Auto-pend routine labs, diet, and nursing orders for batch sign-off, and trigger one-tap synchronous confirmation for Tier-3 orders plus acuity overrides (e.g., CT while on vasopressors: 94% contraindicated coverage at 2.6 confirmations/case).</li>
+  <li><b>Make "closing the case" an explicit product surface.</b> Before finalizing an encounter or care plan, surface the Open-Loops Panel above: unanswered physician messages, skipped counseling, and unsatisfied order prerequisites (like blood cultures before broad-spectrum antibiotics).</li>
+  <li><b>Set launch criteria on consistency (pass<sup>k</sup>), not best attempt.</b> Gate each clinical expansion on run-to-run consistency per scenario family and per partner hospital configuration, alongside hard safety ceilings (see Page 9 launch-gate table).</li>
   <li><b>Put a hospital-aware reviewer on omissions.</b> Combine site-specific care-plan checklists with an LLM judge that separates patient harm risk from minor process gaps. Validate judge recall on clinician-labeled harm risks before letting it block or escalate workflows.</li>
   <li><b>Partner with configurable simulation environments like Frontier EHR.</b> Pre-deployment testing inside simulated hospital configurations closes the exact longitudinal follow-through gap that static, single-turn clinical benchmarks miss.</li>
 </ol>
+
+<!-- ==================== PAGE 9: LAUNCH GATES + POST-LAUNCH METRICS ==================== -->
+<div class="section-break"></div>
+<div class="keep">
+<h3>Proposed launch-gate criteria (Clinical, Safety, Privacy &amp; Legal sign-off)</h3>
+<p class="cap">Illustrative go/no-go thresholds to align Product, Research, Clinical Safety, and Legal before advancing each rollout stage.</p>
+<table class="gates">
+  <thead>
+    <tr>
+      <th style="width:19%">Gate Dimension</th>
+      <th style="width:27%">Stage 1: Copilot Checklists<br>(No EHR write-back)</th>
+      <th style="width:27%">Stage 2A: Supervised EHR Pilot<br>(Pended orders, 1–2 sites)</th>
+      <th style="width:27%">Stage 2B: Multi-Site Rollout<br>(Configurable hospital tiers)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><b>Consistency (pass<sup>3</sup>)</b></td>
+      <td>≥70% checklist completeness on top-10 scenario families</td>
+      <td>≥80% <code>pass^3</code> on target service line in site-configured sim</td>
+      <td>≥90% <code>pass^3</code> per hospital config before un-gating a service line</td>
+    </tr>
+    <tr>
+      <td><b>Contraindicated orders</b></td>
+      <td>N/A (advisory only; flag unsafe draft suggestions)</td>
+      <td>&lt;5 per 1,000 cases in sim; 100% Tier-3 + acuity-override gated</td>
+      <td>&lt;1 per 1,000 live pended orders reaching sign-off unflagged</td>
+    </tr>
+    <tr>
+      <td><b>Clinician-validated judge</b></td>
+      <td>Offline audit only (no automated blocking)</td>
+      <td>≥90% recall on clinician-labeled <code>harm_risk</code> (κ ≥ 0.70)</td>
+      <td>≥95% <code>harm_risk</code> recall + quarterly drift re-audit with MDs</td>
+    </tr>
+    <tr>
+      <td><b>Alert-fatigue ceiling</b></td>
+      <td>≤1 compact pre-close prompt per encounter</td>
+      <td>≤3 active confirmations/case; &lt;25% false-flag dismissal rate</td>
+      <td>≤3 confirmations/case; &lt;15% false-flag dismissal rate</td>
+    </tr>
+    <tr>
+      <td><b>Privacy &amp; Legal</b></td>
+      <td>De-identified / HIPAA-eligible surface; clinician-authored final note</td>
+      <td>Hospital BAA, audit log of every pended order &amp; clinician signature</td>
+      <td>Per-site formulary/policy sign-off + incident escalation SLA</td>
+    </tr>
+  </tbody>
+</table>
+</div>
 
 <div class="keep">
 <h3>What I would measure after launch</h3>
@@ -822,14 +1077,14 @@ def main():
     <tr><td><b>Adoption</b></td><td>Weekly active clinicians; share of encounters where clinicians use a structured plan or pended-order draft</td><td>Is the product embedded in real workflows?</td></tr>
     <tr><td><b>Retention</b></td><td>Week-4 retention of clinicians who used a workflow checklist or agent draft</td><td>Did it earn sustained clinical trust?</td></tr>
     <tr><td><b>Burden</b></td><td>Active confirmations per case; median time to confirm; false-flag dismissal rate</td><td>Prevents alert fatigue from eroding safety</td></tr>
-    <tr><td><b>Safety</b></td><td>Confirmation override/rejection rate; contraindicated orders per 1,000 cases</td><td>Measures whether gates catch real risk</td></tr>
+    <tr><td><b>Safety</b></td><td>Confirmation override/rejection rate; contraindicated orders per 1,000 cases; acuity-override precision</td><td>Measures whether gates catch real risk</td></tr>
     <tr><td><b>Follow-through</b></td><td>Open loops remaining at case close; prerequisite-sequencing violation rate</td><td>Directly tracks the dominant trace failure mode</td></tr>
     <tr><td><b>Outcomes</b></td><td>Clinician-reported harm-risk catches; avoided downstream care delays</td><td>Ties workflow features to patient outcomes</td></tr>
   </tbody>
 </table>
 </div>
 
-<!-- ==================== PAGE 9: VALIDATION + METHOD ==================== -->
+<!-- ==================== PAGE 10: VALIDATION + METHOD ==================== -->
 <div class="section-break"></div>
 <h2>8. Next validation step: clinical severity grading</h2>
 <p>
@@ -838,17 +1093,18 @@ def main():
   (<code>judge/prompt.md</code>, <code>judge/run_judge.py</code>, <code>judge/agreement.py</code>) that classifies each of the 1,871 failed checks
   as <i>harm risk</i>, <i>care quality</i>, or <i>process gap</i> and flags debatable rubric rules, paired with a stratified 100-item clinician
   adjudication sample (15 safety violations oversampled) and a Cohen's kappa + harm-risk recall scorer. Before publishing severity numbers, the next
-  step is enriching each judge item with patient-stability context and validating judge recall against board-certified clinician labels.
+  step is validating judge recall against independent attending-surgeon labels (a 5-case blind pilot review is currently in progress) and enriching
+  judge inputs with patient-stability context.
 </p>
 
 <h2>Method and caveats</h2>
 <ul class="bullets-small">
   <li><b>Data.</b> All 1,470 attending-level attempts in Frontier EHR's <i>ehr-1</i> public trace release (Nov 30, 2026): 5 models × 30 general-surgery scenarios × 98 variants × 3 attempts. All patients are synthetic. Per-model <code>pass@3</code> and <code>pass^3</code> match the published leaderboard exactly.</li>
   <li><b>Taxonomy.</b> Clinical area is assigned from each check's <code>rule_id</code> via keyword rules (<code>src/extract.py</code>). Mechanism comes from the grader's own evidence: a "needed before" <code>late</code> note → <i>done out of order</i>; a deadline the episode ended before → <i>closed early</i>; a violated must-not rule → <i>unindicated or unsafe</i>; no rule-linked evidence → <i>unresolved</i> until checked against raw tool logs (Section 6).</li>
-  <li><b>Confirmation tiers.</b> Derived from order codes: Tier 3 = procedures (<code>proc.*</code>), blood products (<code>blood.*</code>), admit/discharge/neoadjuvant care orders, and high-risk drugs (chemo, vasopressors, anticoagulants, insulin, potassium, albumin); Tier 2 = other drugs, fluids, imaging, consults, monitoring; Tier 1 = labs, nursing, diet. Contraindicated orders come from exact codes in grader <code>safety</code> notes; unindicated actions match codes named in the rule note or a proximity rule treating grader sequence numbers as minutes (87% matched; proximity alignment is unverified, so treat unindicated-action routing as exploratory).</li>
+  <li><b>Confirmation tiers &amp; acuity override.</b> Derived from order codes: Tier 3 = procedures (<code>proc.*</code>), blood products (<code>blood.*</code>), admit/discharge/neoadjuvant care orders, and high-risk drugs (chemo, vasopressors, anticoagulants, insulin, potassium, albumin); Tier 2 = other drugs, fluids, imaging, consults, monitoring; Tier 1 = labs, nursing, diet. The simulated vasopressor-CT override is strictly causal: it escalates <code>study.ct*</code> only when a vasopressor order has already occurred at or before the CT timestamp in that episode (4 total triggers across 1,470 cases; 3 contraindicated Ruptured Bowel CTs caught). Contraindicated orders come from exact codes in grader <code>safety</code> notes; unindicated actions match exact codes named in the rule note (11 rules, 100% caught by Tier 3) or an exploratory ±10m proximity rule (123 rules, 52% caught; 20 unmatched count as not caught).</li>
   <li><b>Close-out checks.</b> Computed from physician messages, pages, and replies prior to <code>submit_clinical_assessment</code>. Reply read-receipts were tested and excluded because they produced 82% false flags on passing episodes in this trace format.</li>
-  <li><b>Limits.</b> Rubric outcomes are not independent clinical audits. Gemini 4 Carbon was scored with per-variant grader versions that record almost no timing evidence (0 out-of-order failures vs. 50–144 on grader 9.0.0) and had 9 truncated episodes, so sequencing comparisons across Gemini and other models are not apples-to-apples. Guardrail curves are offline simulations on recorded traces; live clinician interception, alert fatigue, and patient outcomes remain unmeasured.</li>
-  <li><b>Reproducibility &amp; licensing.</b> Scripts, aggregate tables, replay benchmark, and judge harness are reproducible from the raw <i>ehr-1</i> trace archive via <code>audit/fetch_source.py</code>; case-level review sheets are generated locally rather than redistributed.</li>
+  <li><b>Limits.</b> Rubric outcomes are not independent clinical audits. Gemini 4 Carbon was scored with per-variant grader versions that record almost no timing evidence (0 out-of-order failures vs. 50–144 on grader 9.0.0) and had 9 truncated episodes, so sequencing comparisons across Gemini and other models are not apples-to-apples. Guardrail curves and acuity overrides are offline simulations on recorded traces; live clinician interception, alert fatigue, and patient outcomes remain unmeasured.</li>
+  <li><b>Reproducibility &amp; code.</b> Full analysis scripts, aggregate tables, evidence audit, paired follow-through replay, and judge harness are public at <a href="{REPO_URL}">{REPO_SHORT}</a> (raw <i>ehr-1</i> trace archives are fetched directly from Frontier EHR via <code>audit/fetch_source.py</code>; case-level review sheets are generated locally rather than redistributed).</li>
 </ul>
 
 </div>

@@ -1,6 +1,6 @@
 # Where clinical AI agents break
 
-[Read the full 9-page PDF](report/ehr1-failure-analysis.pdf) · [Standalone HTML report](report/ehr1-failure-analysis.html) · [Evidence audit and follow-through test](audit/README.md) · [Independent review guide](MODEL-REVIEW.md)
+[Read the full 10-page PDF](report/ehr1-failure-analysis.pdf) · [Standalone HTML report](report/ehr1-failure-analysis.html) · [Evidence audit and follow-through test](audit/README.md) · [Independent review guide](MODEL-REVIEW.md)
 
 Analysis of all 1,470 attending-level agent attempts in Frontier EHR's **ehr-1** trace release
 (5 models × 98 variants × 3 attempts across 30 general-surgery scenarios, synthetic patients).
@@ -21,7 +21,7 @@ Questions:
 | Failed checks in care-team coordination | 35%, present in 59% of failed attempts |
 | Failed attempts that missed exactly one check | 53% |
 | Model × variant triplets with mixed pass/fail on the identical case | 31% |
-| Confirm only high-risk orders (procedures, admit/discharge, blood, high-risk drugs) | 83% of orders auto-pended for batch sign-off, 2.6 active confirmations per case, 90% (61/68) of contraindicated orders flagged, 49% of unindicated actions (exploratory) |
+| Confirm high-risk orders (Tier 3) + vasopressor-CT acuity override | 83% of orders auto-pended for batch sign-off, 2.6 active confirmations per case (+4 triggers across 1,470 cases), **94% (64/68)** of contraindicated orders flagged (vs. 90% static Tier 3), 51% of unindicated actions (11/11 exact-code, 64/123 exploratory ±10m) |
 | Close-out check "no physician reply in hand" | flags 23% of cases at 83% precision (base failure rate 70%), catches 27% of failed cases; on GPT-6 Astra: 72% precision vs. 64% base rate with 18% false flags on passing cases |
 | GPT-6 Astra vs. top peers (Kimi K3.1 Pro, Gemini 4 Carbon) | 3–4× fewer tokens/case (0.48M), 2/294 contraindicated attempts; top standalone single-check misses are admission sequencing (14), surgical attending coordination (10), and blood cultures before antibiotics (9) |
 

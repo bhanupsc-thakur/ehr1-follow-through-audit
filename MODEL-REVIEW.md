@@ -1,6 +1,6 @@
 # Independent review of the ehr-1 failure analysis
 
-The [full report](report/ehr1-failure-analysis.pdf) analyzes 1,470 synthetic clinical agent runs published by Frontier EHR. Page 8 adds an audit of one earlier headline and a follow-through replay. [Audit method and replication instructions](audit/README.md) · [Counts](audit/summary.json) · [Baseline results](audit/reference_scores.json) · [Benchmark](https://frontierehr.com/research/ehr-1/)
+The [full report](report/ehr1-failure-analysis.pdf) ([standalone HTML](report/ehr1-failure-analysis.html)) analyzes 1,470 synthetic clinical agent runs published by Frontier EHR. Page 7 adds an audit of one earlier headline and a follow-through replay. [Audit method and replication instructions](audit/README.md) · [Counts](audit/summary.json) · [Baseline results](audit/reference_scores.json) · [Benchmark](https://frontierehr.com/research/ehr-1/)
 
 **Review question.** Does this improve a real evaluation decision? Which claims follow from the released evidence and which still require new runs or clinician judgment?
 

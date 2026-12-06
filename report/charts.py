@@ -83,31 +83,33 @@ for ci, (k, lab) in enumerate([('contraindicated_orders_caught', 'Contraindicate
                                ('unindicated_actions_caught', 'Unindicated actions routed to a clinician')]):
     ax.plot(xs, [r[k] for r in g], color=C[ci], lw=2, marker='o', ms=6, mec='white', mew=1.5, label=lab)
 hi = next(r for r in g if r['policy'] == 'High-risk orders')
-ax.annotate(f"Approve high-risk orders only:\n{pct(hi['contraindicated_orders_caught'])} of contraindicated orders routed,\n"
-            f"{pct(hi['orders_autonomous'])} of orders autonomous, {hi['approvals_per_episode']} approvals per case",
+ax.annotate(f"Confirm Tier 3 orders only:\n{pct(hi['contraindicated_orders_caught'])} of contraindicated orders flagged,\n"
+            f"{pct(hi['orders_autonomous'])} auto-pended, {hi['approvals_per_episode']} confirmations/case",
             xy=(hi['orders_autonomous'], hi['contraindicated_orders_caught']), xytext=(0.30, 0.06), fontsize=8, color=INK,
             arrowprops=dict(arrowstyle='-', color='#9c9c9c', lw=0.8))
 for r in g:
     ax.text(r['orders_autonomous'], -0.13, r['policy'], ha='center', fontsize=7.5, color=MUTED, transform=ax.get_xaxis_transform())
 ax.set_xlim(-0.05, 1.05); ax.set_ylim(-0.03, 1.05)
 ax.xaxis.set_major_formatter(matplotlib.ticker.PercentFormatter(1.0)); ax.yaxis.set_major_formatter(matplotlib.ticker.PercentFormatter(1.0))
-ax.set_xlabel('Orders the agent places without approval', labelpad=16)
+ax.set_xlabel('Orders auto-pended without synchronous confirmation', labelpad=16)
 clean(ax, 'y')
 ax.legend(loc='center left', bbox_to_anchor=(0, 0.52), frameon=False, fontsize=8, labelcolor=MUTED)
 fig.tight_layout(); fig.savefig(os.path.join(OUT, 'gate.png')); plt.close(fig)
 print('charts written')
 
-# 5. GPT-6 Astra failure mix vs other models
+# 5. GPT-6 Astra failure mix vs top peers (Kimi K3.1 Pro & Gemini 4 Carbon)
 ast = json.load(open(os.path.join(DASH, 'astra.json')))
-mix = sorted(ast['mix'], key=lambda r: r['astra'] + r['others_mean'])
-fig, ax = plt.subplots(figsize=(6.6, 3.0))
+mix = sorted(ast['mix'], key=lambda r: max(r['astra'], r['kimi'], r['gemini']))
+fig, ax = plt.subplots(figsize=(6.6, 3.3))
 import numpy as np
-yy = np.arange(len(mix)); h = 0.36
-ax.barh(yy + h / 2, [r['astra'] for r in mix], height=h, color=C[0], label='GPT-6 Astra')
-ax.barh(yy - h / 2, [r['others_mean'] for r in mix], height=h, color='#bdbdbd', label='Other four models, average')
+yy = np.arange(len(mix)); h = 0.25
+ax.barh(yy + h, [r['astra'] for r in mix], height=h, color=C[0], label='GPT-6 Astra (grader 9.0.0)')
+ax.barh(yy, [r['kimi'] for r in mix], height=h, color='#8d99ae', label='Kimi K3.1 Pro (grader 9.0.0)')
+ax.barh(yy - h, [r['gemini'] for r in mix], height=h, color=C[1], label='Gemini 4 Carbon (per-variant grader)')
 for i, r in enumerate(mix):
-    ax.text(r['astra'] + 0.008, i + h / 2, f"{r['astra']:.2f}", va='center', fontsize=8, color=INK)
-    ax.text(r['others_mean'] + 0.008, i - h / 2, f"{r['others_mean']:.2f}", va='center', fontsize=8, color=MUTED)
+    ax.text(r['astra'] + 0.008, i + h, f"{r['astra']:.2f}", va='center', fontsize=7.5, color=INK)
+    ax.text(r['kimi'] + 0.008, i, f"{r['kimi']:.2f}", va='center', fontsize=7.5, color=MUTED)
+    ax.text(r['gemini'] + 0.008, i - h, f"{r['gemini']:.2f}", va='center', fontsize=7.5, color=C[1])
 ax.set_yticks(yy, [r['domain'] for r in mix], color=INK)
 ax.set_xlabel('Failed checks per attempt')
 clean(ax)

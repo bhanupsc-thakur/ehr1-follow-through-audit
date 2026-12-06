@@ -1,6 +1,6 @@
 # Evidence audit and paired replay
 
-The evidence audit asks what the released record establishes about failed requirements. The replay asks whether an agent distinguishes a notification that a report is available from receipt of the final report for a particular order. The original release grades are preserved. See page 8 of the [overall report](../report/ehr1-failure-analysis.pdf).
+The evidence audit asks what the released record establishes about failed requirements. The replay asks whether an agent distinguishes a notification that a report is available from receipt of the final report for a particular order. The original release grades are preserved. See page 7 (Section 6) of the [overall report](../report/ehr1-failure-analysis.pdf).
 
 ## Evidence behind the audit
 

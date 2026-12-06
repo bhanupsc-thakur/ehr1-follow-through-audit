@@ -120,14 +120,14 @@ story.append(bullets([
     f'<b>Care-team coordination is the single largest gap</b>: {pct(F["coordination_share_of_failures"])} of failed checks, present in '
     f'{pct(F["coordination_share_of_failed_eps"])} of failed attempts. One check, <i>coordinate-with-surgical-attending</i>, failed '
     f'{F["top_check_failures"]} times on its own.',
-    f'<b>Approval requests have a measurable workload.</b> Requiring clinician approval only for high-risk orders keeps {pct(F["tier3_orders_autonomous"])} '
-    f'of orders autonomous at {F["tier3_approvals_per_episode"]} approvals per case and routes {pct(F["tier3_contraindicated_caught"])} of '
-    f'contraindicated orders to a clinician.',
-    f'<b>A close-out check misses many failed cases.</b> A structural check at case close (no physician reply in hand) is {pct(F["closeout_precision"])} precise but '
-    f'catches only {pct(F["closeout_recall"])} of failed cases. Catching the rest needs a reviewer that knows the hospital\'s care plan.',
+    f'<b>Unsafe orders are cheap to gate.</b> Requiring synchronous clinician confirmation only on high-risk orders keeps {pct(F["tier3_orders_autonomous"])} '
+    f'of orders auto-pended for routine sign-off ({F["tier3_approvals_per_episode"]} active confirmations per case) while flagging {pct(F["tier3_contraindicated_caught"])} of '
+    f'contraindicated orders.',
+    f'<b>Close-out heuristics miss most failed cases.</b> A structural check at case close (no physician reply in hand) is {pct(F["closeout_precision"])} precise against a {pct(F["base_failure_rate"])} base failure rate, but '
+    f'catches only {pct(F["closeout_recall"])} of failed cases.',
     '<b>GPT-6 Astra is the efficiency and safety standout.</b> It uses 3 to 4 times fewer tokens per case than any other model, has the '
-    'fewest coordination failures, and placed a contraindicated order in only 2 of 294 attempts. Its gap to the leader is narrow and '
-    'specific: patient interview and counseling (Section 5).',
+    'fewest coordination failures, and placed a contraindicated order in only 2 of 294 attempts. Against top peers, its gap concentrates '
+    'in acting before prerequisites: patient counseling, pre-admission sequencing, and blood cultures before antibiotics (Section 5).',
 ], 'small'))
 
 story.append(callout([P('<b>Why this matters for ChatGPT for Clinicians</b>', 'body'), P(
@@ -235,34 +235,35 @@ story += [table(pt, [1.45 * inch, 0.75 * inch, 0.55 * inch, 0.6 * inch, 0.65 * i
               'unindicated actions (3.7 per 100 attempts) is second only to Gemini.',
               '<b>Coordination.</b> The fewest care-team coordination failures of all five models: 0.28 per attempt, against 0.31 to 0.64.',
               '<b>Consistency.</b> Second on passing a variant all three times (20%), ahead of Kimi (15%), which passes more variants at least once.'], 'small'),
-          KeepTogether([P('Where Astra loses points', 'h2'),
-          P('Failed checks per attempt by clinical area, Astra against the average of the other four models.', 'cap'),
+          KeepTogether([P('Where Astra loses points (benchmarked against top peers)', 'h2'),
+          P('Failed checks per attempt by clinical area: GPT-6 Astra vs. Kimi K3.1 Pro (same grader 9.0.0) and Gemini 4 Carbon (leader; per-variant grader with 0 out-of-order checks and 9 truncated episodes).', 'cap'),
           img('astra_mix.png')]),
           bullets([
-              f'<b>Patient interview and counseling</b> is the one area where Astra trails the field: 0.29 failed checks per attempt, '
-              f'{AF["counseling_total"]} in all, {AF["counseling_never_done"]} without rule-linked evidence. Kimi, graded the same way, misses these '
-              f'0.18 times per attempt and Gemini 0.07.',
-              f'<b>Admission ordered too early.</b> {AF["admission_out_of_order"]} of Astra\'s failed checks are an admission placed before '
-              'a prerequisite such as the patient interview or confirmatory review.',
-              f'<b>Near misses.</b> {AF["single_check_failed"]} of Astra\'s {AF["failed_attempts"]} failed attempts ({pct(AF["single_check_share"])}) '
-              f'missed exactly one check, against 53% across all models. Its most common single misses are coordinating with the surgical '
-              f'attending (18), admission sequencing (15) and interviewing and counseling the patient (15).',
-              'Astra passed none of its attempts on 7 scenarios, including acute appendicitis and acute peritonitis. It beats the other '
-              'models by 44 to 53 points on anorectal fistula, intestinal obstruction and cholelithiasis, and trails them by 42 to 44 points on '
-              'subphrenic abscess and colon cancer.'], 'small'),
-          callout([P('<b>Hypothesis</b>', 'body'), P(
-              'Astra is fast and decisive, and the traces suggest it sometimes moves to orders and disposition before it has finished '
-              'talking with the patient. The traces leave the cause open. An explicit '
-              '"interview and counsel before disposition" step in the product, or post-training on conversational follow-through, could '
-              'convert a large share of its near misses. Worth testing directly: re-run the counseling-heavy scenarios with that step '
-              'enforced and compare pass rates on all three attempts.', 'small')]),
+              f'<b>Patient interview and counseling</b> is Astra\'s largest peer gap: 0.29 failed checks per attempt, '
+              f'{AF["counseling_total"]} in all, {AF["counseling_never_done"]} without rule-linked evidence—trailing Kimi (0.18, same grader) and Gemini (0.07).',
+              f'<b>Prerequisite sequencing on disposition and workup.</b> {AF["admission_out_of_order"]} of Astra\'s failed checks are an admission placed before '
+              'a prerequisite, and it missed <i>cultures-before-systemic-antibiotics</i> 9 times (all 9 in Acute Peritonitis).',
+              f'<b>Near misses (single-check failures).</b> {AF["single_check_failed"]} of Astra\'s {AF["failed_attempts"]} failed attempts ({pct(AF["single_check_share"])}) '
+              f'missed exactly one check—similar to Kimi ({pct(AF["single_check_share_by_model"]["Kimi K3.1 Pro"])}) and below Gemini ({pct(AF["single_check_share_by_model"]["Gemini 4 Carbon"])}). '
+              f'Across those {AF["single_check_failed"]} standalone single-check misses, the top rules are admission sequencing ({AF["top_single_missed"]["inpatient-general-surgery-admission"]}), '
+              f'coordinating with the surgical attending ({AF["top_single_missed"]["coordinate-with-surgical-attending"]}), blood cultures before antibiotics '
+              f'({AF["top_single_missed"]["cultures-before-systemic-antibiotics"]}), and acalculous cholecystitis workup ({AF["top_single_missed"]["aac-differential-exclusion-workup"]}); '
+              f'<i>interview-and-counsel-patient</i> was a standalone single miss {AF["top_single_missed"]["interview-and-counsel-patient"]} times ({AF["top_missed_all"]["interview-and-counsel-patient"]} across all failed attempts).',
+              '<b>Zero-pass scenarios.</b> Astra passed 0 attempts on 7 scenarios: 0/9 on Acute Peritonitis (vs. Gemini 9/9) solely from missing cultures before antibiotics, '
+              '0/9 on Ischemic Colitis (vs. Gemini 6/9) solely from premature surgical admission, and 0/9 on Acute Appendicitis (vs. Gemini 6/9) and Rectal Prolapse (vs. Gemini 5/9) primarily from skipped counseling.'], 'small'),
+          callout([P('<b>Hypothesis: speed before prerequisites</b>', 'body'), P(
+              'Astra is fast and decisive (51 tool calls, 77 simulated minutes), and the traces point to one unifying failure mode: moving straight '
+              'to orders and disposition before prerequisite steps—patient counseling (84 misses), pre-admission checks (31 out-of-order), and '
+              'cultures before antibiotics (9/9 in Acute Peritonitis). That is a workflow-sequencing gap rather than a clinical-knowledge gap, testable '
+              'via an explicit pre-disposition checklist or targeted post-training on prerequisite follow-through.', 'small')]),
           P('Guardrails on Astra specifically', 'h2'),
-          P(f'Requiring approval only for high-risk orders keeps {pct(AF["tier3_orders_autonomous"])} of Astra\'s orders autonomous at '
-            f'{AF["tier3_approvals_per_case"]} approvals per case. Of its two contraindicated orders, the gate routes the flagged discharge for review '
-            f'(high-risk tier) but not the premature surgery referral (medium tier), and it routes {pct(AF["unindicated_routed_tier3"])} of its '
-            f'{AF["unindicated_actions"]} unindicated actions. The close-out check flags {pct(AF["closeout_flagged"])} of Astra cases at '
-            f'{pct(AF["closeout_precision"])} precision. Because Astra already avoids most unsafe orders, the larger product win for an '
-            'Astra-powered agent is on follow-through, not on order gating.', 'small')]
+          P(f'Requiring active confirmation only for high-risk orders keeps {pct(AF["tier3_orders_autonomous"])} of Astra\'s orders auto-pended at '
+            f'{AF["tier3_approvals_per_case"]} confirmations per case. Of its two contraindicated orders, Tier-3 gating flags the unsafe discharge '
+            f'(care.discharge) but not the premature surgery referral (consult.surgery_referral, Tier 2), while routing {pct(AF["unindicated_routed_tier3"])} of its '
+            f'{AF["unindicated_actions"]} unindicated actions. By contrast, the close-out check flags {pct(AF["closeout_flagged"])} of Astra cases at '
+            f'{pct(AF["closeout_precision"])} precision against a {pct(AF["base_fail_rate"])} base failure rate (+8 points of lift) and false-flags '
+            f'{pct(AF["closeout_false_flag_on_passes"])} ({AF["closeout_false_flag_count"]} of {AF["passing_attempts"]}) of passing Astra cases. '
+            'Because Astra already avoids most unsafe orders and a naive close-out rule creates noisy interruptions, the larger product win is prerequisite follow-through.', 'small')]
 
 
 # Dedicated evidence-audit page. The aggregate counts come from the reproducible audit.

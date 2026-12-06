@@ -24,8 +24,8 @@ def call_codex(prompt, model):
     cmd = ['codex', 'exec', '--skip-git-repo-check']
     if model:
         cmd += ['-m', model]
-    cmd += [prompt]
-    out = subprocess.run(cmd, capture_output=True, text=True, timeout=900)
+    cmd += ['-']
+    out = subprocess.run(cmd, input=prompt, capture_output=True, text=True, timeout=900)
     if out.returncode != 0:
         raise RuntimeError(out.stderr[-2000:])
     return out.stdout
@@ -39,10 +39,18 @@ def call_api(prompt, model):
 
 
 def parse(text):
-    m = re.search(r'\[\s*\{.*\}\s*\]', text, re.S)
-    if not m:
-        raise ValueError('no JSON array in output: ' + text[-500:])
-    return json.loads(m.group(0))
+    # Prefer fenced JSON block if present, else find the last valid JSON array of objects.
+    fenced = re.findall(r'```(?:json)?\s*(\[[\s\S]*?\])\s*```', text)
+    candidates = fenced + [text[m.start():] for m in re.finditer(r'\[\s*\{', text)]
+    dec = json.JSONDecoder()
+    for cand in reversed(candidates):
+        try:
+            obj, _ = dec.raw_decode(cand.lstrip())
+            if isinstance(obj, list) and all(isinstance(x, dict) and 'item_id' in x for x in obj):
+                return obj
+        except Exception:
+            continue
+    raise ValueError('no valid JSON array of judge items in output: ' + text[-500:])
 
 
 def main():

@@ -1,16 +1,17 @@
 # Where clinical AI agents break
 
-[Read the full 9-page PDF](report/ehr1-failure-analysis.pdf) · [Standalone HTML report](report/ehr1-failure-analysis.html) · [Evidence audit and follow-through test](audit/README.md) · [Independent review guide](MODEL-REVIEW.md)
+**Bhanu Pratap Singh** · December 2026 · [Full report (PDF, 9 pages)](report/ehr1-failure-analysis.pdf) · [HTML version](report/ehr1-failure-analysis.html)
 
-Analysis of all 1,470 attending-level agent attempts in Frontier EHR's **ehr-1** trace release
-(5 models × 98 variants × 3 attempts across 30 general-surgery scenarios, synthetic patients).
+Clinician-facing agents will be judged on follow-through: ordering the right thing, waiting for the result, closing the loop with
+the care team. This project analyzes all 1,470 recorded attempts by five frontier models on Frontier EHR's **ehr-1** benchmark
+(30 general-surgery scenarios, 98 variants, 3 attempts each, synthetic patients) to find where that follow-through breaks,
+which product guardrails would catch it, and what that implies for launch criteria.
 
-Questions:
-1. **What fails, and how?** A two-axis taxonomy of every failed rubric check: clinical area (what) × mechanism (how).
-2. **Which guardrails would catch it?** Simulated (a) clinician approval of orders by risk tier and
-   (b) a close-out check that runs when the agent tries to close the case.
-3. **How much does each miss matter?** An LLM-as-Judge that grades every failed check as harm risk, care quality or
-   process gap, to be validated against clinician labels. The harness is built; the run and the labels are next.
+**Takeaways**
+- Agents rarely fail by doing something unsafe (8% of failed checks). They fail on coordination, sequencing and closing the case.
+- Reliability, not capability, is the gap: in 31% of model-and-case groups the same model both passed and failed the identical case.
+- Confirming only high-risk orders would flag 90% of contraindicated orders at about 2.6 confirmations per case.
+- A structural close-out check is precise but catches only about a quarter of failures; the rest need a care-plan-aware reviewer.
 
 ## Headline results
 
@@ -26,6 +27,10 @@ Questions:
 | GPT-6 Astra vs. top peers (Kimi K3.1 Pro, Gemini 4 Carbon) | 3–4× fewer tokens/case (0.48M), 2/294 contraindicated attempts; top standalone single-check misses are admission sequencing (14), surgical attending coordination (10), and blood cultures before antibiotics (9) |
 
 Per-model pass@3 and pass-all-3 reproduce the published ehr-1 leaderboard exactly.
+
+## More detail
+
+[Evidence audit and follow-through test](audit/README.md) · [Independent review guide](MODEL-REVIEW.md)
 
 ## Run it
 
@@ -89,3 +94,17 @@ check `codex exec --help`.
   that record almost no timing evidence, so its out-of-order count is not comparable with other models'.
 - Guardrail simulations assume the clinician acts on what is routed to them; approval fatigue would lower the benefit.
 - The public code package links the original source archives. Case-level review files are generated locally.
+
+## Data and attribution
+
+The clinical simulations, original grades and recorded agent trajectories are from Frontier EHR's ehr-1 public trace release
+(November 30, 2026): https://frontierehr.com/research/ehr-1/ . All patients are synthetic. This repository does not redistribute
+the trace archives; `audit/fetch_source.py` downloads them from the original source and checks their published hashes. Only
+aggregate tables derived from them are included. Frontier EHR's terms govern the source data. This project is independent and
+not affiliated with or endorsed by Frontier EHR or any model provider.
+
+## License
+
+Code in this repository is released under the MIT License (see `LICENSE`). Fonts in `report/fonts/` are under the SIL Open Font
+License (`report/fonts/OFL.txt`). The source data is not covered by this license.
+

@@ -1,0 +1,103 @@
+{
+  "schemaVersion": 1,
+  "release": "ehr-1-trace-dumps-20261130",
+  "benchmark": "ehr-1",
+  "instructionLevel": "attending",
+  "resultsSnapshot": "2026-11-24T04:48:11.098890+00:00",
+  "leaderboardSha256": "ccf5f8c82f24e77f8bf024bfd1b5c3a4726006a7af7ca9c1524265d4dd14c11b",
+  "runtimeSourceHash": "af70e656075290401f92db209950de43943e0157a9ddc4fd3fab46ea7f2b4936",
+  "scope": {
+    "scenarios": 30,
+    "variants": 98,
+    "attemptsPerVariant": 3,
+    "episodesPerDifficulty": 294,
+    "models": 5,
+    "episodes": 1470
+  },
+  "format": "gzip-compressed UTF-8 JSONL, one scored episode per line",
+  "projection": "Recorded EHR tool calls and responses, condensed timelines, and original saved grading evidence.",
+  "excluded": [
+    "raw/native provider trajectories",
+    "private reasoning",
+    "system prompts",
+    "internal NPC inference"
+  ],
+  "fields": {
+    "episode": "identity, variant, model, attempt, original verdict, tokens, timeline and source hashes",
+    "toolCalls": "complete recorded EHR tool inputs and outputs, with original source event indices and simulated times",
+    "grade": "original saved pass, reward, outcome credit, rule verdicts and grading evidence"
+  },
+  "files": [
+    {
+      "modelId": "gemini-4-carbon",
+      "label": "Gemini 4 Carbon (HIGH)",
+      "filename": "gemini-4-carbon.4494c05e8a8a.jsonl.gz",
+      "bytes": 18279765,
+      "uncompressedBytes": 167086800,
+      "sha256": "4494c05e8a8a43f092c447441d60db1e8bb508a3e2fbc14d610243bb96756eae",
+      "episodes": 294,
+      "toolCalls": 21571,
+      "strictPasses": 145,
+      "triplets": 98,
+      "evaluationNote": null,
+      "url": "https://ocbtzocfkuiabzvqmzga.supabase.co/storage/v1/object/public/ehr1-public-traces/ehr-1/2026-11-30/gemini-4-carbon.4494c05e8a8a.jsonl.gz?download=gemini-4-carbon.4494c05e8a8a.jsonl.gz"
+    },
+    {
+      "modelId": "moonshotai/Kimi-K3.1-Pro",
+      "label": "Kimi K3.1 Pro (reasoning)",
+      "filename": "kimi-k3-1-pro.f0f2a0b6df69.jsonl.gz",
+      "bytes": 19393829,
+      "uncompressedBytes": 151198507,
+      "sha256": "f0f2a0b6df6914f44e49ea830d97d8139cc3c6714489c28c43799c57f7a2e3e2",
+      "episodes": 294,
+      "toolCalls": 27871,
+      "strictPasses": 108,
+      "triplets": 98,
+      "evaluationNote": "Cumulative input + output allowance: 5M initially; 46 token-limit attempts rerun at 20M.",
+      "url": "https://ocbtzocfkuiabzvqmzga.supabase.co/storage/v1/object/public/ehr1-public-traces/ehr-1/2026-11-30/kimi-k3-1-pro.f0f2a0b6df69.jsonl.gz?download=kimi-k3-1-pro.f0f2a0b6df69.jsonl.gz"
+    },
+    {
+      "modelId": "gpt-6-astra",
+      "label": "GPT-6 Astra (high)",
+      "filename": "gpt-6-astra.f7c8ffc07326.jsonl.gz",
+      "bytes": 9320750,
+      "uncompressedBytes": 83715162,
+      "sha256": "f7c8ffc0732607b216db29ba902f78e755d3c1f8cb0e9b984467f5b649254a2a",
+      "episodes": 294,
+      "toolCalls": 14881,
+      "strictPasses": 106,
+      "triplets": 98,
+      "evaluationNote": null,
+      "url": "https://ocbtzocfkuiabzvqmzga.supabase.co/storage/v1/object/public/ehr1-public-traces/ehr-1/2026-11-30/gpt-6-astra.f7c8ffc07326.jsonl.gz?download=gpt-6-astra.f7c8ffc07326.jsonl.gz"
+    },
+    {
+      "modelId": "Qwen/Qwen3.8-2.4T-A95B",
+      "label": "Qwen3.8 2.4T-A95B (reasoning)",
+      "filename": "qwen3-8.95652f065eec.jsonl.gz",
+      "bytes": 14401189,
+      "uncompressedBytes": 93730736,
+      "sha256": "95652f065eecf6e309a8dbf103cd84d1616a98dd78fbe94439a7013950a68c4e",
+      "episodes": 294,
+      "toolCalls": 21744,
+      "strictPasses": 43,
+      "triplets": 98,
+      "evaluationNote": "Cumulative input + output allowance: 5M initially; 31 token-limit attempts rerun at 20M. Limit stops among retries: 1 at the cumulative token cap; actual prefixes graded.",
+      "url": "https://ocbtzocfkuiabzvqmzga.supabase.co/storage/v1/object/public/ehr1-public-traces/ehr-1/2026-11-30/qwen3-8.95652f065eec.jsonl.gz?download=qwen3-8.95652f065eec.jsonl.gz"
+    },
+    {
+      "modelId": "deepseek-ai/DeepSeek-V4.1-Flash",
+      "label": "DeepSeek V4.1 Flash (reasoning)",
+      "filename": "deepseek-v4-1-flash.0ed35afc3477.jsonl.gz",
+      "bytes": 12838870,
+      "uncompressedBytes": 93679298,
+      "sha256": "0ed35afc3477adf21f04e0aaed8aca5b4a8d632257833ee4084a6e74708dfd0f",
+      "episodes": 294,
+      "toolCalls": 21954,
+      "strictPasses": 34,
+      "triplets": 98,
+      "evaluationNote": "Output allowance per response: 16K initially; 7 output-limit attempts rerun at 64K. Cumulative input + output allowance remains 5M per attempt.",
+      "url": "https://ocbtzocfkuiabzvqmzga.supabase.co/storage/v1/object/public/ehr1-public-traces/ehr-1/2026-11-30/deepseek-v4-1-flash.0ed35afc3477.jsonl.gz?download=deepseek-v4-1-flash.0ed35afc3477.jsonl.gz"
+    }
+  ],
+  "readmeUrl": "https://ocbtzocfkuiabzvqmzga.supabase.co/storage/v1/object/public/ehr1-public-traces/ehr-1/2026-11-30/README.e3f2dd705b55.md?download=README.e3f2dd705b55.md"
+}

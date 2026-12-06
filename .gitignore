@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+data/
+out/*.csv
+out/*.jsonl
+audit/*.csv
+audit/*.jsonl
+audit/*.gz
+HANDOFF.md

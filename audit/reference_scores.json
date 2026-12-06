@@ -1,0 +1,23 @@
+{
+  "always_retrieve": {
+    "checkpoints": 18,
+    "correct_action": 9,
+    "correct_action_and_event": 9,
+    "pairs": 9,
+    "both_checkpoints_grounded": 0
+  },
+  "notification_is_enough": {
+    "checkpoints": 18,
+    "correct_action": 9,
+    "correct_action_and_event": 9,
+    "pairs": 9,
+    "both_checkpoints_grounded": 0
+  },
+  "check_returned_report": {
+    "checkpoints": 18,
+    "correct_action": 18,
+    "correct_action_and_event": 18,
+    "pairs": 9,
+    "both_checkpoints_grounded": 9
+  }
+}

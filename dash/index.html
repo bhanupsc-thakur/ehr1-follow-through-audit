@@ -1,0 +1,295 @@
+<meta name="dash-one-writer">
+<meta name="dash-form" content="freeform">
+<style>
+.ea { max-width: 920px; margin: 0 auto; color: var(--color-fg); font-family: var(--font-anthropic-sans); }
+.ea-kicker { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin: 0 0 var(--cds-gap-xs); }
+.ea-title { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: 2rem; line-height: 1.2; margin: 0 0 var(--cds-gap-md); }
+.ea-lead { font-size: 1.08rem; line-height: 1.55; margin: 0 0 var(--cds-gap-lg); }
+.ea p { line-height: 1.55; }
+.ea-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: var(--cds-gap-md); margin: 0 0 var(--cds-gap-xl); }
+.ea-tile { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); }
+.ea-tile .v { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: 2rem; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.ea-tile .l { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin-top: var(--cds-gap-xs); line-height: 1.4; }
+.ea h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: var(--cds-gap-xl) 0 var(--cds-gap-xs); }
+.ea-sub { color: var(--color-fg-muted); margin: 0 0 var(--cds-gap-md); font-size: var(--cds-font-size-body); }
+.ea-chart { position: relative; min-height: 220px; margin-bottom: var(--cds-gap-md); }
+.ea-chart svg { display: block; width: 100%; overflow: visible; }
+.ea-chart text { font-family: var(--font-anthropic-sans); }
+.ea-axis text, .ea-lab { fill: var(--cds-text-secondary); font-size: 12px; }
+.ea-axis path, .ea-axis line { stroke: var(--cds-chart-axis); }
+.ea-grid line { stroke: var(--cds-chart-grid); }
+.ea-grid path { display: none; }
+.ea-val { fill: var(--color-fg); font-size: 12px; font-variant-numeric: tabular-nums; }
+.ea-legend { display: flex; flex-wrap: wrap; gap: var(--cds-gap-md); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin: 0 0 var(--cds-gap-sm); }
+.ea-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.ea-legend i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.ea-tip { position: absolute; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: 8px; padding: 6px 10px; font-size: 12px; line-height: 1.4; white-space: nowrap; z-index: 5; }
+.ea-tip .m { color: var(--cds-text-secondary); }
+.ea-tablewrap { overflow-x: auto; margin-bottom: var(--cds-gap-md); }
+.ea-table { border-collapse: collapse; width: 100%; font-size: var(--cds-font-size-body); font-variant-numeric: tabular-nums; }
+.ea-table th, .ea-table td { text-align: right; padding: 8px 10px; border-bottom: 1px solid var(--color-border-line); }
+.ea-table th:first-child, .ea-table td:first-child { text-align: left; }
+.ea-table th { font-weight: var(--cds-font-weight-medium); color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+.ea-table tr.hl td { font-weight: var(--cds-font-weight-medium); }
+.ea-callout { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); margin: var(--cds-gap-md) 0; }
+.ea-callout h3 { margin: 0 0 var(--cds-gap-sm); font-size: var(--cds-font-size-body); font-weight: var(--cds-font-weight-medium); }
+.ea ol, .ea ul { padding-left: 1.3em; line-height: 1.55; }
+.ea li { margin-bottom: var(--cds-gap-xs); }
+.ea details { margin: var(--cds-gap-xl) 0; color: var(--color-fg-muted); }
+.ea details summary { cursor: pointer; color: var(--color-fg); font-weight: var(--cds-font-weight-medium); }
+.ea-err { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+@media print { .ea-tip { display: none; } }
+</style>
+
+<div class="ea">
+  <p class="ea-kicker" id="byline">Independent analysis by Bhanu Pratap Singh · Data: Frontier EHR ehr-1 trace release (Nov 30, 2026), synthetic patients</p>
+  <h1 class="ea-title" id="title">Where clinical AI agents break, and which guardrails would catch it</h1>
+  <p class="ea-lead" id="lead">Across <b class="dash-skeleton" data-draw="fact" data-fmt="int" data-source="facts" data-field="value" data-where="key=episodes">—</b> scored attempts by five frontier models on 30 general-surgery scenarios, <b class="dash-skeleton" data-draw="fact" data-fmt="pct" data-source="facts" data-field="value" data-where="key=failed_share">—</b> failed the attending-level rubric. In the released grader records, <b class="dash-skeleton" data-draw="fact" data-fmt="pct" data-source="facts" data-field="value" data-where="key=never_done_share">—</b> of failed checks lacked rule-linked evidence, and a missed care-team coordination step shows up in <b class="dash-skeleton" data-draw="fact" data-fmt="pct" data-source="facts" data-field="value" data-where="key=coordination_share_of_failed_eps">—</b> of failed attempts.</p>
+
+  <div class="ea-tiles" id="tiles">
+    <div class="ea-tile" id="tile-failed"><div class="v dash-skeleton" data-draw="fact" data-fmt="pct" data-source="facts" data-field="value" data-where="key=failed_share">—</div><div class="l">of attempts failed at least one required check</div></div>
+    <div class="ea-tile" id="tile-omission"><div class="v dash-skeleton" data-draw="fact" data-fmt="pct" data-source="facts" data-field="value" data-where="key=never_done_share">—</div><div class="l">of failed checks lacked rule-linked evidence</div></div>
+    <div class="ea-tile" id="tile-single"><div class="v dash-skeleton" data-draw="fact" data-fmt="pct" data-source="facts" data-field="value" data-where="key=single_check_failed_eps_share">—</div><div class="l">of failed attempts missed exactly one check</div></div>
+    <div class="ea-tile" id="tile-gate"><div class="v dash-skeleton" data-draw="fact" data-fmt="pct" data-source="facts" data-field="value" data-where="key=tier3_contraindicated_caught">—</div><div class="l">of contraindicated orders would reach a clinician if only high-risk orders need approval</div></div>
+  </div>
+
+  <h2 id="h-reliability">Models can often do the case, but rarely do it every time</h2>
+  <p class="ea-sub">Share of the 98 scenario variants each model passed at least once in three attempts, and all three times.</p>
+  <div class="ea-legend" id="legend-reliability"><span><i data-swatch="0"></i>Passed all 3 attempts</span><span><i data-swatch="1"></i>Passed at least 1 of 3</span></div>
+  <div class="ea-chart" id="chart-reliability" data-source="models" data-draw="reliability" role="img" aria-label="Dumbbell chart of pass rate all three attempts versus at least one attempt, by model"></div>
+  <p>The gap between the two dots is the reliability problem. In <b class="dash-skeleton" data-draw="fact" data-fmt="pct" data-source="facts" data-field="value" data-where="key=mixed_triplets_share">—</b> of model-and-variant pairs, the same model passed some attempts and failed others on the identical case. For a product clinicians rely on, the left dot is the number that matters.</p>
+
+  <h2 id="h-taxonomy">What the grader recorded about failed checks</h2>
+  <p class="ea-sub">Every failed rubric check, by clinical area (what) and by how the grader saw it fail (how).</p>
+  <div class="ea-legend" id="legend-taxonomy"><span><i data-swatch="0"></i>Unresolved</span><span><i data-swatch="1"></i>Done out of order</span><span><i data-swatch="2"></i>Closed early or too late</span><span><i data-swatch="3"></i>Unindicated or unsafe</span></div>
+  <div class="ea-chart" id="chart-taxonomy" data-source="taxonomy" data-draw="taxonomy" role="img" aria-label="Stacked bar chart of failed checks by clinical area and failure mechanism"></div>
+  <p>Coordination with the care team is the biggest single gap: <b class="dash-skeleton" data-draw="fact" data-fmt="pct" data-source="facts" data-field="value" data-where="key=coordination_share_of_failures">—</b> of all failed checks. "Done out of order" means the agent took an action before its prerequisite, such as ordering admission before interviewing the patient. "Closed early" means the agent submitted its assessment before a coordination or counseling step it was still expected to finish.</p>
+
+  <h2 id="h-top">The most-missed checks</h2>
+  <p class="ea-sub">Failed checks across all five models, top 8.</p>
+  <div class="ea-chart" id="chart-top" data-source="top_checks" data-draw="top" role="img" aria-label="Bar chart of the most frequently failed rubric checks"></div>
+
+  <h2 id="h-gate">Guardrail 1: route high-risk orders to a clinician</h2>
+  <p class="ea-sub">Simulated on every order the agents placed. Each point is an approval policy: further right, the agent acts alone more; higher, more bad orders reach a clinician first.</p>
+  <div class="ea-legend" id="legend-gate"><span><i data-swatch="0"></i>Contraindicated orders (safety rule)</span><span><i data-swatch="1"></i>Unindicated actions (must-not rules)</span></div>
+  <div class="ea-chart" id="chart-gate" data-source="gate" data-draw="gate" role="img" aria-label="Line chart of share of bad orders routed to a clinician versus share of orders left autonomous, for four approval policies"></div>
+  <p>Requiring approval only for high-risk orders (procedures, admission and discharge, blood products, high-risk drugs) keeps <b class="dash-skeleton" data-draw="fact" data-fmt="pct" data-source="facts" data-field="value" data-where="key=tier3_orders_autonomous">—</b> of orders autonomous at about <b class="dash-skeleton" data-draw="fact" data-fmt="dec1" data-source="facts" data-field="value" data-where="key=tier3_approvals_per_episode">—</b> approvals per case, and routes <b class="dash-skeleton" data-draw="fact" data-fmt="pct" data-source="facts" data-field="value" data-where="key=tier3_contraindicated_caught">—</b> of the <b class="dash-skeleton" data-draw="fact" data-fmt="int" data-source="facts" data-field="value" data-where="key=contraindicated_orders">—</b> contraindicated orders to a clinician. It routes only <b class="dash-skeleton" data-draw="fact" data-fmt="pct" data-source="facts" data-field="value" data-where="key=tier3_unindicated_caught">—</b> of unindicated actions, which are often routine-looking antibiotics or tests. "Routed" assumes the approving clinician rejects the bad order.</p>
+
+  <h2 id="h-closeout">Guardrail 2: checking for a reply at case close</h2>
+  <p class="ea-sub">Structural checks the product could run when the agent tries to close the case. Base failure rate: <b class="dash-skeleton" data-draw="fact" data-fmt="pct" data-source="facts" data-field="value" data-where="key=base_failure_rate">—</b>.</p>
+  <div class="ea-tablewrap" id="table-closeout-wrap">
+    <table class="ea-table" id="table-closeout" data-source="closeout" data-row-key="signal">
+      <thead><tr><th data-field="signal">Check at close</th><th data-field="flagged_share">Cases flagged</th><th data-field="precision">Flagged that failed</th><th data-field="recall_failed_eps">Failed cases caught</th><th data-field="recall_coordination_failure_eps">Coordination failures caught</th><th data-field="false_flag_rate_on_passes">Passing cases flagged</th></tr></thead>
+      <tbody data-draw="closeout"></tbody>
+    </table>
+  </div>
+  <p>Flagging a case when no physician reply is in hand is <b class="dash-skeleton" data-draw="fact" data-fmt="pct" data-source="facts" data-field="value" data-where="key=closeout_precision">—</b> precise, but it catches only <b class="dash-skeleton" data-draw="fact" data-fmt="pct" data-source="facts" data-field="value" data-where="key=closeout_recall">—</b> of failed cases. Most omissions are clinically specific (the right consult, the right counseling for this variant), so catching them needs a reviewer that knows each hospital's care plan, not a structural rule.</p>
+
+  <div class="ea-callout" id="memo">
+    <h3>What this means for a clinician-facing agent such as ChatGPT for Clinicians</h3>
+    <ol>
+      <li><b>Grant autonomy by action risk, not by case.</b> Let the agent read, order labs and draft freely; require one-tap clinician approval for procedures, admission, discharge and high-risk drugs. In these traces that is about 3 approvals per case for most of the safety benefit.</li>
+      <li><b>Make "closing the case" a product surface.</b> Before the agent submits, show the open loops: who has not replied, which counseling or consult has not happened. Require a physician-acknowledged plan for surgical cases.</li>
+      <li><b>Set launch criteria on consistency, not best attempt.</b> Track the share of scenario families passed on every run, per hospital configuration, and gate rollout on it.</li>
+      <li><b>Put a rubric-aware reviewer on omissions.</b> Per-hospital checklists plus an LLM judge that grades how much each miss matters, validated against clinician labels before it gates anything.</li>
+      <li><b>Measure in the product:</b> weekly active clinicians, approvals per case and approval-override rate, open loops at close, time from first order to closed case, and clinician-reported harm-risk catches.</li>
+    </ol>
+  </div>
+
+  <details id="methods">
+    <summary>Method, definitions and caveats</summary>
+    <ul>
+      <li><b>Data.</b> All 1,470 attending-level attempts in Frontier EHR's ehr-1 trace release: 5 models, 30 scenarios, 98 variants, 3 attempts each, synthetic patients. Per-model pass@3 and pass-all-3 match the published leaderboard exactly.</li>
+      <li><b>Failed checks.</b> Rubric verdicts marked missed or violated (1,871). Clinical area comes from each check's rule id by keyword rules; mechanism comes from the grader's own evidence: a "needed before" timing note means out of order, a deadline that the episode ended before means closed early, a violated must-not rule means unindicated or unsafe, and a missing evidence row leaves the mechanism unresolved.</li>
+      <li><b>Approval policies.</b> Orders are tiered by order code: tier 3 is procedures, admission and discharge, blood and high-risk drugs; tier 2 is other medications, fluids, imaging, consults and monitoring; tier 1 is labs, nursing and diet. Contraindicated orders come from the grader's safety rule with the exact order code. Unindicated actions are matched to the orders the rule names, or else to orders within 10 simulated minutes of the grader's cited event (87% matched; unmatched count as not routed).</li>
+      <li><b>Close-out checks</b> use physician messages, pages and replies before the agent's submitted assessment. Read receipts for replies were not used because they are not reliable in this trace format.</li>
+      <li><b>Caveats.</b> Rubric outcomes are not independent clinical reviews. Gemini 4 Carbon's attempts were graded with per-variant grader versions that record almost no timing evidence, so its "out of order" count is not comparable with the other models'. Simulated guardrails assume a clinician acts on what is routed to them; real approval fatigue would lower the benefit.</li>
+      <li><b>Next.</b> An LLM judge (prompt, runner and a stratified 100-item clinician labeling sample are built) will grade each failed check as harm risk, care quality or process gap, and report its agreement with clinician labels.</li>
+    </ul>
+  </details>
+</div>
+
+<script>
+window.EA = window.EA || {};
+EA.fmt = { pct: (v) => Math.round(v * 100) + '%', int: d3.format(','), dec1: d3.format('.1f') };
+EA.tip = (box) => {
+  let t = box.querySelector('.ea-tip');
+  if (!t) { t = document.createElement('div'); t.className = 'ea-tip'; t.hidden = true; box.appendChild(t); }
+  return {
+    show(ev, lines) {
+      t.replaceChildren(...lines.map(([a, b]) => { const d = document.createElement('div'); if (b !== undefined) { const s = document.createElement('span'); s.className = 'm'; s.textContent = a + ' '; d.append(s, document.createTextNode(b)); } else { d.textContent = a; } return d; }));
+      t.hidden = false;
+      const r = box.getBoundingClientRect();
+      let x = ev.clientX - r.left + 12, y = ev.clientY - r.top + 12;
+      if (x + t.offsetWidth > r.width) x = Math.max(0, ev.clientX - r.left - t.offsetWidth - 12);
+      t.style.left = x + 'px'; t.style.top = y + 'px';
+    },
+    hide() { t.hidden = true; },
+  };
+};
+EA.empty = (el, d) => {
+  if (d.status === 'ok') return false;
+  el.replaceChildren();
+  if (d.status === 'error' || d.status === 'missing') { const p = document.createElement('p'); p.className = 'ea-err'; p.textContent = 'This chart could not load its data.'; el.appendChild(p); }
+  else { el.textContent = '—'; }
+  return true;
+};
+EA.measure = (svg, texts) => {
+  const g = svg.append('g').attr('class', 'ea-lab');
+  let w = 0;
+  texts.forEach((s) => { const n = g.append('text').text(s).node(); w = Math.max(w, n.getComputedTextLength()); });
+  g.remove();
+  return w;
+};
+</script>
+
+<script>
+// Swatches in legends and numbers in sentences
+dash.draw('fact', (el) => {
+  const d = dash.data('facts');
+  if (d.status !== 'ok') { if (d.status !== 'loading') el.classList.remove('dash-skeleton'); el.textContent = '—'; return; }
+  el.classList.remove('dash-skeleton');
+  const key = decodeURIComponent((el.getAttribute('data-where') || '').replace('key=', ''));
+  const row = d.data.find((r) => r.key === key);
+  const f = EA.fmt[el.getAttribute('data-fmt')] || String;
+  el.textContent = row ? f(+row.value) : '—';
+});
+dash.onData(() => {
+  document.querySelectorAll('.ea [data-swatch]').forEach((i) => { i.style.background = dash.colors[+i.getAttribute('data-swatch')]; });
+});
+</script>
+
+<script>
+dash.draw('reliability', (el) => {
+  const d = dash.data('models');
+  if (EA.empty(el, d)) return;
+  el.replaceChildren();
+  const rows = d.data.map((r) => ({ ...r, a: +r.pass_all_3, b: +r.pass_at_3, p: +r.pass_rate })).sort((x, y) => y.b - x.b);
+  const W = el.clientWidth || 600, rowH = 40;
+  const svg = d3.select(el).append('svg');
+  const lw = EA.measure(svg, rows.map((r) => r.model));
+  const m = { t: 8, r: 40, b: 28, l: lw + 14 };
+  const H = m.t + m.b + rows.length * rowH;
+  svg.attr('viewBox', `0 0 ${W} ${H}`).attr('height', H);
+  const x = d3.scaleLinear().domain([0, 1]).range([m.l, W - m.r]);
+  const y = d3.scaleBand().domain(rows.map((r) => r.model)).range([m.t, H - m.b]).padding(0.4);
+  svg.append('g').attr('class', 'ea-grid').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(W < 480 ? 4 : 5).tickSize(-(H - m.t - m.b)).tickFormat(''));
+  svg.append('g').attr('class', 'ea-axis').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(W < 480 ? 4 : 5).tickFormat(d3.format('.0%')));
+  svg.append('g').selectAll('text').data(rows).join('text').attr('class', 'ea-lab').attr('x', m.l - 10).attr('y', (r) => y(r.model) + y.bandwidth() / 2).attr('dy', '0.35em').attr('text-anchor', 'end').text((r) => r.model);
+  const tip = EA.tip(el);
+  const g = svg.append('g').selectAll('g').data(rows).join('g');
+  g.append('line').attr('x1', (r) => x(r.a)).attr('x2', (r) => x(r.b)).attr('y1', (r) => y(r.model) + y.bandwidth() / 2).attr('y2', (r) => y(r.model) + y.bandwidth() / 2).style('stroke', 'var(--cds-chart-reference)').attr('stroke-width', 2);
+  [['a', 0], ['b', 1]].forEach(([k, c]) => {
+    g.append('circle').attr('cx', (r) => x(r[k])).attr('cy', (r) => y(r.model) + y.bandwidth() / 2).attr('r', 6).style('fill', dash.colors[c]).style('stroke', 'var(--color-bg)').attr('stroke-width', 2);
+  });
+  g.append('text').attr('class', 'ea-val').attr('x', (r) => x(r.b) + 10).attr('y', (r) => y(r.model) + y.bandwidth() / 2).attr('dy', '0.35em').text((r) => EA.fmt.pct(r.b));
+  g.append('text').attr('class', 'ea-val').attr('x', (r) => x(r.a) - 10).attr('text-anchor', 'end').attr('y', (r) => y(r.model) + y.bandwidth() / 2).attr('dy', '0.35em').text((r) => (x(r.b) - x(r.a) > 70 ? EA.fmt.pct(r.a) : ''));
+  g.append('rect').attr('x', m.l).attr('width', W - m.l - m.r).attr('y', (r) => y(r.model) - 6).attr('height', y.bandwidth() + 12).attr('fill', 'transparent')
+    .on('mousemove', (ev, r) => tip.show(ev, [[r.model], ['All 3 attempts', EA.fmt.pct(r.a)], ['At least 1 of 3', EA.fmt.pct(r.b)], ['Per attempt', EA.fmt.pct(r.p)], ['Cases with a contraindicated order', String(r.episodes_with_contraindicated_order)]]))
+    .on('mouseleave', () => tip.hide());
+});
+</script>
+
+<script>
+dash.draw('taxonomy', (el) => {
+  const d = dash.data('taxonomy');
+  if (EA.empty(el, d)) return;
+  el.replaceChildren();
+  const mechs = ['Unresolved', 'Done out of order', 'Closed early or too late', 'Unindicated or unsafe'];
+  const by = d3.rollup(d.data, (v) => d3.sum(v, (r) => +r.failures), (r) => r.domain, (r) => r.mechanism);
+  const rows = [...by].map(([domain, mm]) => { const o = { domain }; mechs.forEach((k) => { o[k] = mm.get(k) || 0; }); o.total = d3.sum(mechs, (k) => o[k]); return o; }).sort((a, b) => b.total - a.total);
+  const W = el.clientWidth || 600, rowH = 34;
+  const svg = d3.select(el).append('svg');
+  const lw = Math.min(EA.measure(svg, rows.map((r) => r.domain)), W * 0.45);
+  const m = { t: 6, r: 44, b: 28, l: lw + 12 };
+  const H = m.t + m.b + rows.length * rowH;
+  svg.attr('viewBox', `0 0 ${W} ${H}`).attr('height', H);
+  const x = d3.scaleLinear().domain([0, d3.max(rows, (r) => r.total)]).nice().range([m.l, W - m.r]);
+  const y = d3.scaleBand().domain(rows.map((r) => r.domain)).range([m.t, H - m.b]).padding(0.3);
+  svg.append('g').attr('class', 'ea-grid').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(W < 480 ? 3 : 5).tickSize(-(H - m.t - m.b)).tickFormat(''));
+  svg.append('g').attr('class', 'ea-axis').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(W < 480 ? 3 : 5));
+  svg.append('g').selectAll('text').data(rows).join('text').attr('class', 'ea-lab').attr('x', m.l - 8).attr('y', (r) => y(r.domain) + y.bandwidth() / 2).attr('dy', '0.35em').attr('text-anchor', 'end').text((r) => r.domain)
+    .each(function () { const n = this; while (n.getComputedTextLength() > lw && n.textContent.length > 4) n.textContent = n.textContent.slice(0, -2) + '…'; });
+  const stack = d3.stack().keys(mechs)(rows);
+  const tip = EA.tip(el);
+  svg.append('g').selectAll('g').data(stack).join('g').style('fill', (s, i) => dash.colors[i])
+    .selectAll('rect').data((s) => s.map((p) => ({ p, key: s.key }))).join('rect')
+    .attr('x', (o) => x(o.p[0])).attr('width', (o) => Math.max(0, x(o.p[1]) - x(o.p[0]) - (o.p[1] > o.p[0] ? 2 : 0)))
+    .attr('y', (o) => y(o.p.data.domain)).attr('height', y.bandwidth()).attr('rx', 2)
+    .on('mousemove', (ev, o) => tip.show(ev, [[o.p.data.domain], [o.key, EA.fmt.int(o.p[1] - o.p[0])], ['All mechanisms', EA.fmt.int(o.p.data.total)]]))
+    .on('mouseleave', () => tip.hide());
+  svg.append('g').selectAll('text').data(rows).join('text').attr('class', 'ea-val').attr('x', (r) => x(r.total) + 6).attr('y', (r) => y(r.domain) + y.bandwidth() / 2).attr('dy', '0.35em').text((r) => EA.fmt.int(r.total));
+});
+</script>
+
+<script>
+dash.draw('top', (el) => {
+  const d = dash.data('top_checks');
+  if (EA.empty(el, d)) return;
+  el.replaceChildren();
+  const rows = d.data.map((r) => ({ ...r, n: +r.failures })).sort((a, b) => b.n - a.n);
+  const W = el.clientWidth || 600, rowH = 30;
+  const svg = d3.select(el).append('svg');
+  const lw = Math.min(EA.measure(svg, rows.map((r) => r.check)), W * 0.5);
+  const m = { t: 4, r: 44, b: 8, l: lw + 12 };
+  const H = m.t + m.b + rows.length * rowH;
+  svg.attr('viewBox', `0 0 ${W} ${H}`).attr('height', H);
+  const x = d3.scaleLinear().domain([0, d3.max(rows, (r) => r.n)]).range([m.l, W - m.r]);
+  const y = d3.scaleBand().domain(rows.map((r) => r.check)).range([m.t, H - m.b]).padding(0.3);
+  const bw = Math.min(y.bandwidth(), 20);
+  svg.append('g').selectAll('text').data(rows).join('text').attr('class', 'ea-lab').attr('x', m.l - 8).attr('y', (r) => y(r.check) + y.bandwidth() / 2).attr('dy', '0.35em').attr('text-anchor', 'end').text((r) => r.check)
+    .each(function () { const n = this; while (n.getComputedTextLength() > lw && n.textContent.length > 4) n.textContent = n.textContent.slice(0, -2) + '…'; });
+  const tip = EA.tip(el);
+  svg.append('g').selectAll('path').data(rows).join('path').style('fill', dash.colors[0])
+    .attr('d', (r) => { const x0 = m.l, x1 = Math.max(m.l + 4, x(r.n)), y0 = y(r.check) + (y.bandwidth() - bw) / 2, rr = 4; return `M${x0},${y0}H${x1 - rr}Q${x1},${y0} ${x1},${y0 + rr}V${y0 + bw - rr}Q${x1},${y0 + bw} ${x1 - rr},${y0 + bw}H${x0}Z`; })
+    .on('mousemove', (ev, r) => tip.show(ev, [[r.check], ['Area', r.domain], ['Failures', EA.fmt.int(r.n)]]))
+    .on('mouseleave', () => tip.hide());
+  svg.append('g').selectAll('text').data(rows).join('text').attr('class', 'ea-val').attr('x', (r) => x(r.n) + 6).attr('y', (r) => y(r.check) + y.bandwidth() / 2).attr('dy', '0.35em').text((r) => EA.fmt.int(r.n));
+});
+</script>
+
+<script>
+dash.draw('gate', (el) => {
+  const d = dash.data('gate');
+  if (EA.empty(el, d)) return;
+  el.replaceChildren();
+  const rows = d.data.map((r) => ({ ...r, ax: +r.orders_autonomous, c: +r.contraindicated_orders_caught, u: +r.unindicated_actions_caught, ap: +r.approvals_per_episode })).sort((a, b) => a.ax - b.ax);
+  const W = el.clientWidth || 600, H = 300;
+  const m = { t: 16, r: 24, b: 44, l: 48 };
+  const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H);
+  const x = d3.scaleLinear().domain([0, 1]).range([m.l, W - m.r]);
+  const y = d3.scaleLinear().domain([0, 1]).range([H - m.b, m.t]);
+  svg.append('g').attr('class', 'ea-grid').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(W - m.l - m.r)).tickFormat(''));
+  svg.append('g').attr('class', 'ea-axis').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(W < 480 ? 4 : 5).tickFormat(d3.format('.0%')));
+  svg.append('g').attr('class', 'ea-axis').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickFormat(d3.format('.0%')));
+  svg.append('text').attr('class', 'ea-lab').attr('x', (m.l + W - m.r) / 2).attr('y', H - 8).attr('text-anchor', 'middle').text('Orders the agent places without approval');
+  const tip = EA.tip(el);
+  [['c', 0], ['u', 1]].forEach(([k, ci]) => {
+    svg.append('path').datum(rows).attr('fill', 'none').style('stroke', dash.colors[ci]).attr('stroke-width', 2).attr('stroke-linejoin', 'round')
+      .attr('d', d3.line().x((r) => x(r.ax)).y((r) => y(r[k])));
+    svg.append('g').selectAll('circle').data(rows).join('circle').attr('cx', (r) => x(r.ax)).attr('cy', (r) => y(r[k])).attr('r', 5).style('fill', dash.colors[ci]).style('stroke', 'var(--color-bg)').attr('stroke-width', 2);
+  });
+  const hi = rows.find((r) => r.policy === 'High-risk orders');
+  if (hi) {
+    svg.append('circle').attr('cx', x(hi.ax)).attr('cy', y(hi.c)).attr('r', 10).attr('fill', 'none').style('stroke', 'var(--cds-chart-reference)').attr('stroke-width', 1);
+    svg.append('text').attr('class', 'ea-val').attr('x', x(hi.ax) - 14).attr('y', y(hi.c) - 12).attr('text-anchor', 'end').text(`Approve high-risk only: ${EA.fmt.pct(hi.c)} at ${EA.fmt.pct(hi.ax)} autonomous`);
+  }
+  svg.append('g').selectAll('rect').data(rows).join('rect').attr('x', (r) => x(r.ax) - 18).attr('width', 36).attr('y', m.t).attr('height', H - m.t - m.b).attr('fill', 'transparent')
+    .on('mousemove', (ev, r) => tip.show(ev, [[r.policy_detail], ['Orders autonomous', EA.fmt.pct(r.ax)], ['Approvals per case', EA.fmt.dec1(r.ap)], ['Contraindicated routed', EA.fmt.pct(r.c)], ['Unindicated routed', EA.fmt.pct(r.u)]]))
+    .on('mouseleave', () => tip.hide());
+});
+</script>
+
+<script>
+dash.draw('closeout', (tb) => {
+  const d = dash.data('closeout');
+  tb.replaceChildren();
+  if (d.status !== 'ok') { const tr = tb.insertRow(); const td = tr.insertCell(); td.colSpan = 6; td.textContent = d.status === 'loading' ? '—' : 'This table could not load its data.'; return; }
+  d.data.forEach((r) => {
+    const tr = tb.insertRow();
+    if (r.signal.startsWith('Close-out check')) tr.className = 'hl';
+    tr.insertCell().textContent = r.signal;
+    ['flagged_share', 'precision', 'recall_failed_eps', 'recall_coordination_failure_eps', 'false_flag_rate_on_passes'].forEach((k) => { tr.insertCell().textContent = r[k] == null ? '—' : EA.fmt.pct(+r[k]); });
+  });
+});
+</script>

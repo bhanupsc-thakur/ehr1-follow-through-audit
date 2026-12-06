@@ -1,0 +1,31 @@
+{
+  "episodes": 1470,
+  "failed_checks": 1871,
+  "without_linked_evidence_in_legacy_bucket": 1191,
+  "legacy_bucket_linked": 0,
+  "sample": {
+    "rule-linked evidence": 65,
+    "absent in truncated prefix": 5,
+    "unresolved": 18,
+    "required component recorded": 10,
+    "named action absent in record": 2
+  },
+  "sample_legacy": {
+    "absent in truncated prefix": 5,
+    "unresolved": 18,
+    "required component recorded": 10,
+    "named action absent in record": 2
+  },
+  "replay": {
+    "dev": {
+      "checkpoints": 28,
+      "variants": 14,
+      "scenarios": 7
+    },
+    "test": {
+      "checkpoints": 18,
+      "variants": 9,
+      "scenarios": 4
+    }
+  }
+}

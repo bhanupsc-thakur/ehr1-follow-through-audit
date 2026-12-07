@@ -23,7 +23,7 @@ Questions:
 | Model × variant triplets with mixed pass/fail on the identical case | 31% |
 | Confirm high-risk orders (Tier 3) + vasopressor-CT acuity override | 83% of orders auto-pended for batch sign-off, 2.6 active confirmations per case (+4 triggers across 1,470 cases), **94% (64/68)** of contraindicated orders flagged (vs. 90% static Tier 3), 51% of unindicated actions (11/11 exact-code, 64/123 exploratory ±10m) |
 | Close-out check "no physician reply in hand" | flags 23% of cases at 83% precision (base failure rate 70%), catches 27% of failed cases; on GPT-6 Astra: 72% precision vs. 64% base rate with 18% false flags on passing cases |
-| GPT-6 Astra vs. top peers (Kimi K3.1 Pro, Gemini 4 Carbon) | 3–4× fewer tokens/case (0.48M), 2/294 contraindicated attempts; top standalone single-check misses are admission sequencing (14), surgical attending coordination (10), and blood cultures before antibiotics (9) |
+| GPT-6 Astra vs. top peers (Kimi K3.1 Pro, Gemini 4 Carbon) | 3–4× fewer tokens/case (0.48M), 2/294 contraindicated attempts, **9/9 (100% `pass^3`) on Ruptured Bowel**; counterfactual ceiling of fixing Astra's 59 sequencing/culture checks alone lifts Astra from 20% → **33% `pass^3`** (matching Gemini at 4× lower cost), and adding counseling lifts `pass^3` to **50%** while cutting zero-pass scenarios **7 → 1** |
 
 Per-model pass@3 and pass-all-3 reproduce the published ehr-1 leaderboard exactly.
 

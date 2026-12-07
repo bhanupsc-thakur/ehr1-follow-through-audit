@@ -381,57 +381,50 @@
 <body>
 <div class="wrap">
 
-<!-- ==================== PAGE 1: EXECUTIVE SUMMARY (OPENAI HEALTHCARE TEAM LENS) ==================== -->
-<p class="kicker">Clinical AI Evaluation · GPT-6 Astra &amp; ChatGPT for Clinicians</p>
-<h1 class="title">Where clinical AI agents break, and how to make GPT-6 Astra clinically reliable</h1>
+<!-- ==================== PAGE 1: EXECUTIVE SUMMARY ==================== -->
+<p class="kicker">Clinical AI Evaluation · Frontier EHR ehr-1</p>
+<h1 class="title">Where clinical AI agents break: an audit of GPT-6 Astra on ehr-1</h1>
 <p class="byline">
-  Bhanu Pratap Singh · December 2026 · Data: Frontier EHR <i>ehr-1</i> public trace release (1,470 attempts, 5 models, synthetic patients)<br>
-  Code, evidence audit &amp; paired replay: <a class="repo-pill" href="https://github.com/bhanupsc-thakur/ehr1-follow-through-audit">github.com/bhanupsc-thakur/ehr1-follow-through-audit</a>
+  Bhanu Pratap Singh · December 2026 · 1,470 scored surgical traces across 5 frontier models (synthetic patients)<br>
+  Code, evidence audit, and replay test: <a class="repo-pill" href="https://github.com/bhanupsc-thakur/ehr1-follow-through-audit">github.com/bhanupsc-thakur/ehr1-follow-through-audit</a>
 </p>
 
 <p class="lead">
-  I audited all <b>1,470</b> attending-level surgical agent traces in <a href="https://frontierehr.com/research/ehr-1">Frontier EHR's <i>ehr-1</i> release</a> (30 scenarios × 98 variants × 3 runs)
-  to answer one question for the OpenAI Healthcare team: <b>what separates GPT-6 Astra from hospital-ready clinical workflows—and what belongs in
-  post-training versus the ChatGPT for Clinicians product harness?</b> Across the cohort, <b>70%</b> of attempts failed the rubric.
-  GPT-6 Astra is already the efficiency and high-acuity safety standout—yet misses 80% of variants on <code>pass^3</code> largely because it moves
-  before prerequisites.
+  I audited all <b>1,470</b> attending-level surgical traces in <a href="https://frontierehr.com/research/ehr-1">Frontier EHR's <i>ehr-1</i> release</a>
+  (30 scenarios, 98 variants, 3 runs each). Overall, <b>70%</b> of attempts failed the rubric. <b>GPT-6 Astra</b> is the cheapest and
+  one of the safest models in the release, passing <b>9/9</b> runs on Ruptured Bowel with only <b>2/294</b> contraindicated orders, yet it passes all
+  three attempts (<code>pass^3</code>) on only <b>20%</b> of variants. Most of that gap comes from skipping or reordering prerequisite steps rather than
+  missing the diagnosis, which cleanly separates what belongs in post-training from what belongs in the ChatGPT for Clinicians workflow.
 </p>
 
 <div class="tiles">
-  <div class="tile blue"><div class="v">20% vs 53%</div><div class="l">GPT-6 Astra <code>pass^3</code> vs. <code>pass@3</code> (reliability, not capability, is the gap)</div></div>
-  <div class="tile"><div class="v">0.48M</div><div class="l">Astra median tokens/case (<b>3–4× leaner</b> than Gemini/Kimi; <b>9/9</b> Ruptured Bowel, 2/294 unsafe)</div></div>
-  <div class="tile accent"><div class="v">20% → 50%</div><div class="l">Astra <code>pass^3</code> counterfactual ceiling from fixing sequencing + counseling (51% of misses)</div></div>
-  <div class="tile accent"><div class="v">94%</div><div class="l">Contraindicated orders flagged (Tier-3 + causal vasopressor-CT override, 2.6 confirms/case)</div></div>
+  <div class="tile blue"><div class="v">20%</div><div class="l">GPT-6 Astra <code>pass^3</code> across 98 variants (vs. 53% <code>pass@3</code>)</div></div>
+  <div class="tile"><div class="v">0.48M</div><div class="l">Astra median tokens per case (3–4× below Gemini and Kimi)</div></div>
+  <div class="tile accent"><div class="v">20% → 50%</div><div class="l">Astra <code>pass^3</code> ceiling if sequencing and counseling misses are fixed</div></div>
+  <div class="tile accent"><div class="v">94%</div><div class="l">Contraindicated orders flagged (Tier 3 + vasopressor-CT rule, 2.6 confirms/case)</div></div>
 </div>
 
-<h2>Key findings (structured for OpenAI Healthcare)</h2>
+<h2>What the traces show</h2>
 <ul class="bullets-small">
-  <li><b>Astra's safety &amp; efficiency foundation is already differentiated (Section 1).</b> At 0.48M median tokens/case (vs. 1.93M Gemini, 2.07M Kimi), Astra has the fewest care-team coordination failures (0.28/attempt), only 2/294 contraindicated attempts, and scored <b>9/9 (100% <code>pass^3</code>) on Ruptured Bowel</b>—giving OpenAI 3–4× compute headroom for test-time verification.</li>
-  <li><b>Astra's failure mode is "speed before prerequisites," not clinical ignorance (Section 2).</b> Within Astra's 32 mixed pass/fail triplets, failing runs close <b>8 simulated minutes faster</b> (71.5m vs. 79.5m) and <b>40 of 50 (80%)</b> miss only a single check—mostly premature admission (31), skipped counseling (84), cultures before antibiotics (9/9 in Acute Peritonitis), or paging surgery before results return (ep 22669).</li>
-  <li><b>Deterministic prerequisite checks alone close the gap to Gemini at 4× lower cost (Section 3).</b> Counterfactually resolving Astra's 59 sequencing/pre-antibiotic checks lifts Astra from 36% → <b>50% per-attempt</b> and 20% → <b>33% <code>pass^3</code></b> (matching Gemini 4 Carbon's 49% / 33%). Adding patient counseling lifts <code>pass^3</code> to <b>50%</b> and cuts Astra's zero-pass scenarios from <b>7 → 1</b> (leaving only <i>Acalculous Cholecystitis</i>, 0/9 across all 5 models).</li>
-  <li><b>Risk- &amp; acuity-tiered confirmation catches 94% of contraindicated orders at low fatigue (Section 5).</b> Static Tier-3 gating catches 90% (61/68) at 2.6 confirms/case (83% auto-pended). Adding one causal rule—confirm CT whenever a vasopressor is active—fires just <b>4 times across 1,470 cases</b> (0 false positives on Astra) and catches all 3 Ruptured Bowel CT delays (<b>94%, 64/68</b>).</li>
-  <li><b>Raw-trace verification matters before quoting omission rates (Section 6).</b> 64% (1,191/1,871) of cohort failed checks lacked rule-linked grader notes; auditing raw logs reveals partial work in 10 of 35 sampled fallback items and yields a 9-pair held-out follow-through replay test (<code>audit/replay.py</code>).</li>
+  <li><b>Astra's baseline on cost and acute safety is strong (Section 1).</b> At 0.48M median tokens per case (vs. 1.93M for Gemini 4 Carbon and 2.07M for Kimi K3.1 Pro), Astra has the fewest care-team coordination misses (0.28 per attempt), only 2 contraindicated orders in 294 attempts, and a 9/9 record on Ruptured Bowel.</li>
+  <li><b>Astra fails by rushing past prerequisites (Section 2).</b> Across Astra's 32 mixed pass/fail variants, failing runs finish 8 simulated minutes earlier (71.5m vs. 79.5m) and 40 of 50 (80%) miss a single check. The repeat culprits are premature admissions (31 checks), skipped patient counseling (84), antibiotics ordered before blood cultures (9/9 in Acute Peritonitis), and paging surgery before ordered studies return (ep 22669).</li>
+  <li><b>A deterministic prerequisite layer alone closes the gap to Gemini (Section 3).</b> Resolving Astra's 59 sequencing and pre-antibiotic checks raises its upper-bound pass rate from 36% to <b>50%</b> per attempt and <code>pass^3</code> from 20% to <b>33%</b> (matching Gemini's 49% and 33% at a quarter of the tokens). Resolving patient counseling as well lifts the <code>pass^3</code> ceiling to <b>50%</b> and cuts Astra's zero-pass scenarios from 7 to 1 (leaving only <i>Acalculous Cholecystitis</i>, where all five models score 0/9).</li>
+  <li><b>Targeted confirmation catches 94% of contraindicated orders at 2.6 confirms per case (Section 5).</b> Static Tier-3 gating keeps 83% of orders auto-pended and catches 90% (61/68) of contraindicated orders. Adding one causal rule (confirm CT orders whenever a vasopressor is already active) fires 4 times across 1,470 cases, triggers 0 false positives on Astra, and catches all 3 Ruptured Bowel CT delays (<b>94%, 64/68</b>).</li>
+  <li><b>Grader summaries overstate "never done" omissions (Section 6).</b> In 1,191 of 1,871 failed checks (64%), the grader saved no rule-linked note. Checking raw tool logs in a 35-item fallback sample shows partial work was recorded in 10 cases, and turns study follow-through into a 9-pair held-out replay test (<code>audit/replay.py</code>).</li>
 </ul>
 
-<h3 style="margin-top:6px;">What each OpenAI Healthcare function should take from this audit</h3>
-<div class="org-grid">
-  <div class="org-card res">
-    <div class="ok">Research &amp; Post-Training (Astra)</div>
-    <p>Target counseling before disposition (84 misses) &amp; prerequisite sequencing; exploit Astra's 4× token headroom for a lightweight pre-close self-verifier.</p>
-  </div>
-  <div class="org-card">
-    <div class="ok">Product (ChatGPT for Clinicians)</div>
-    <p>Ship Stage 1 pre-disposition checklists today (zero EHR write-back); pair Stage 2 pended orders with the Pre-Close Open-Loops Panel (Section 7).</p>
-  </div>
-  <div class="org-card safe">
-    <div class="ok">Clinical Safety &amp; MDs</div>
-    <p>Gate orders on Tier 3 + acuity overrides (94% coverage, 2.6 confirms/case); validate LLM judge recall on clinician-labeled <code>harm_risk</code> before blocking.</p>
-  </div>
-  <div class="org-card part">
-    <div class="ok">Partnerships &amp; Health Systems</div>
-    <p>Gate EHR pilots on site-configured <code>pass^3</code> (≥80%) starting in narrow acute-care lines where Astra already excels (Ruptured Bowel 9/9, Obstruction 7/9).</p>
-  </div>
-</div>
+<h3 style="margin-top:8px;">Where each team can act first</h3>
+<table class="left compact">
+  <thead>
+    <tr><th style="width:28%">Team</th><th style="width:72%">First concrete move</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><b>Post-Training (Astra)</b></td><td>Train on pre-disposition counseling (84 misses) and prerequisite order; use Astra's 4× token margin to run a short pre-close verification pass.</td></tr>
+    <tr><td><b>Product (ChatGPT for Clinicians)</b></td><td>Ship pre-disposition checklists in the copilot surface today (zero EHR write-back), then pair pended orders with the Open-Loops Panel (Section 7).</td></tr>
+    <tr><td><b>Clinical Safety &amp; MDs</b></td><td>Gate orders on Tier 3 plus acuity overrides (94% coverage, 2.6 confirms/case); check LLM-judge recall against clinician-labeled <code>harm_risk</code> before letting it block.</td></tr>
+    <tr><td><b>Health-System Pilots</b></td><td>Gate EHR pilots on site-configured <code>pass^3</code> (≥80%), starting on acute pathways where Astra is already strong (Ruptured Bowel 9/9, Obstruction 7/9).</td></tr>
+  </tbody>
+</table>
 
 <!-- ==================== PAGE 2: SECTION 1 — WHERE GPT-6 ASTRA STANDS TODAY ==================== -->
 <div class="section-break"></div>

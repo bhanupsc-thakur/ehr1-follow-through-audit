@@ -786,7 +786,7 @@ def main():
 </p>
 
 <p class="lead">
-  I audited all <b>{F["episodes"]:,}</b> attending-level surgical agent traces in Frontier EHR's <i>ehr-1</i> release (30 scenarios × 98 variants × 3 runs)
+  I audited all <b>{F["episodes"]:,}</b> attending-level surgical agent traces in <a href="https://frontierehr.com/research/ehr-1">Frontier EHR's <i>ehr-1</i> release</a> (30 scenarios × 98 variants × 3 runs)
   to answer one question for the OpenAI Healthcare team: <b>what separates GPT-6 Astra from hospital-ready clinical workflows—and what belongs in
   post-training versus the ChatGPT for Clinicians product harness?</b> Across the cohort, <b>{pct(F["failed_share"])}</b> of attempts failed the rubric.
   GPT-6 Astra is already the efficiency and high-acuity safety standout—yet misses 80% of variants on <code>pass^3</code> largely because it moves
